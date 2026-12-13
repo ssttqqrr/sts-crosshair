@@ -1401,6 +1401,7 @@ namespace StsCrosshair
         {
             public string Name;
             public string Url;
+            public string ApiUrl;
             public long Size;
         }
 
@@ -1453,10 +1454,11 @@ namespace StsCrosshair
                             {
                                 string name = asset.TryGetProperty("name", out var nameElement) ? nameElement.GetString() : null;
                                 string downloadUrl = asset.TryGetProperty("browser_download_url", out var dlElement) ? dlElement.GetString() : null;
+                                string apiUrl = asset.TryGetProperty("url", out var apiElement) ? apiElement.GetString() : null;
                                 long size = asset.TryGetProperty("size", out var sizeElement) ? sizeElement.GetInt64() : 0;
-                                if (!string.IsNullOrEmpty(name) && !string.IsNullOrEmpty(downloadUrl))
+                                if (!string.IsNullOrEmpty(name) && (!string.IsNullOrEmpty(downloadUrl) || !string.IsNullOrEmpty(apiUrl)))
                                 {
-                                    assets.Add(new ReleaseAsset { Name = name, Url = downloadUrl, Size = size });
+                                    assets.Add(new ReleaseAsset { Name = name, Url = downloadUrl, ApiUrl = apiUrl, Size = size });
                                 }
                             }
                         }
@@ -1534,7 +1536,12 @@ namespace StsCrosshair
                         client.DefaultRequestHeaders.Authorization =
                             new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", UpdateToken);
                     }
-                    byte[] bytes = await client.GetByteArrayAsync(asset.Url);
+                    // Prefer the API asset URL with octet-stream accept: the plain
+                    // browser_download_url breaks for private repos when an
+                    // Authorization header is sent along the redirect.
+                    string downloadUrl = !string.IsNullOrEmpty(asset.ApiUrl) ? asset.ApiUrl : asset.Url;
+                    client.DefaultRequestHeaders.Accept.ParseAdd("application/octet-stream");
+                    byte[] bytes = await client.GetByteArrayAsync(downloadUrl);
                     if (asset.Size > 0 && bytes.Length != asset.Size)
                         throw new InvalidOperationException("Download size mismatch.");
                     File.WriteAllBytes(downloaded, bytes);
