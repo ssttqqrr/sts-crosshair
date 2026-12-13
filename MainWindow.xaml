@@ -283,7 +283,7 @@
                                 <Button x:Name="BtnToggleOverlay" Content="Hide overlay" Style="{StaticResource PrimaryButton}" Click="BtnToggleOverlay_Click"/>
                                 <Button x:Name="BtnCenterTop" Tag="center" Content="Center" Margin="8,0,0,0" Click="BtnCenterTop_Click"/>
                                 <Button x:Name="BtnPreviewZoom" Content="2×" Margin="8,0,0,0" Click="BtnPreviewZoom_Click"/>
-                                <Button x:Name="BtnPreviewScene" Content="Dark scene" Margin="8,0,0,0" Click="BtnPreviewScene_Click"/>
+                                <Button x:Name="BtnPreviewScene" Content="Dark scene" Style="{StaticResource SceneButton}" MinWidth="220" Margin="8,0,0,0" Click="BtnPreviewScene_Click"/>
                             </StackPanel>
                             <TextBlock x:Name="TxtHotkey" Text="Hotkey: Alt+F8" Foreground="#8E8E93"
                                        HorizontalAlignment="Right" VerticalAlignment="Center"/>

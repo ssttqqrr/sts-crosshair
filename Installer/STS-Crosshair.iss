@@ -1,9 +1,9 @@
 ; STS Crosshair installer (per-user, no admin needed)
 ; Build:  ISCC.exe Installer\STS-Crosshair.iss
-; Output: Installer\Output\STS-Crosshair-Setup-1.2.16.exe
+; Output: Installer\Output\STS-Crosshair-Setup-1.2.17.exe
 
 #define MyAppName "STS Crosshair"
-#define MyAppVersion "1.2.16"
+#define MyAppVersion "1.2.17"
 #define MyAppPublisher "st.qr"
 #define MyAppExeName "STS Crosshair.exe"
 

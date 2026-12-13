@@ -1589,7 +1589,7 @@ namespace StsCrosshair
             PreviewBorder.Background = (Brush)FindResource(SceneBackgroundKeys[_previewSceneIndex]);
             if (BtnPreviewScene != null)
             {
-                BtnPreviewScene.Content = _loc.Get(SceneKeys[_previewSceneIndex]);
+                BtnPreviewScene.Content = "◀  " + _loc.Get(SceneKeys[_previewSceneIndex]) + "  ▶";
             }
         }
 
