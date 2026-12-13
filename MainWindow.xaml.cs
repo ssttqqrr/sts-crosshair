@@ -1528,7 +1528,8 @@ namespace StsCrosshair
                 Directory.CreateDirectory(tempDir);
                 string downloaded = Path.Combine(tempDir, isSetup ? "STS-Crosshair-Setup.exe" : "STS Crosshair.exe");
 
-                using (var client = new HttpClient())
+                using (var handler = new HttpClientHandler { AllowAutoRedirect = false })
+                using (var client = new HttpClient(handler))
                 {
                     client.Timeout = TimeSpan.FromMinutes(5);
                     if (!string.IsNullOrEmpty(UpdateToken))
@@ -1541,7 +1542,25 @@ namespace StsCrosshair
                     // Authorization header is sent along the redirect.
                     string downloadUrl = !string.IsNullOrEmpty(asset.ApiUrl) ? asset.ApiUrl : asset.Url;
                     client.DefaultRequestHeaders.Accept.ParseAdd("application/octet-stream");
-                    byte[] bytes = await client.GetByteArrayAsync(downloadUrl);
+
+                    // Handle redirects manually: GitHub's API redirects to a signed
+                    // S3 URL, and forwarding Authorization there breaks the
+                    // signature (403). The signed URL needs no auth header.
+                    byte[] bytes;
+                    using (var response = await client.GetAsync(downloadUrl))
+                    {
+                        if ((int)response.StatusCode >= 300 && (int)response.StatusCode < 400 &&
+                            response.Headers.Location != null)
+                        {
+                            client.DefaultRequestHeaders.Authorization = null;
+                            bytes = await client.GetByteArrayAsync(response.Headers.Location.ToString());
+                        }
+                        else
+                        {
+                            response.EnsureSuccessStatusCode();
+                            bytes = await response.Content.ReadAsByteArrayAsync();
+                        }
+                    }
                     if (asset.Size > 0 && bytes.Length != asset.Size)
                         throw new InvalidOperationException("Download size mismatch.");
                     File.WriteAllBytes(downloaded, bytes);
