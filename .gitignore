@@ -1,0 +1,8 @@
+bin/
+obj/
+publish/
+publish-fx/
+publish-sc/
+Installer/Output/
+.vs/
+*.user

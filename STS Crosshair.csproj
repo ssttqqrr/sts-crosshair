@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <AssemblyName>STS Crosshair</AssemblyName>
+    <RootNamespace>StsCrosshair</RootNamespace>
+    <PlatformTarget>x64</PlatformTarget>
+    <Version>1.2.1</Version>
+    <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\Fonts\Orbitron-Bold.ttf" LogicalName="Assets/Fonts/Orbitron-Bold.ttf" />
+  </ItemGroup>
+
+</Project>
