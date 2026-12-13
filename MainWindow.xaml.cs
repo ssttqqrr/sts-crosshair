@@ -92,7 +92,18 @@ namespace StsCrosshair
         private string _lastAppliedExe;
         private bool _capturingHotkey;
         private bool _previewZoom;
-        private bool _previewBright;
+        private int _previewSceneIndex;
+        private Canvas[] _sceneCanvases;
+
+        private static readonly string[] SceneKeys =
+        {
+            "scene_dark", "scene_bright", "scene_aim_range", "scene_city", "scene_forest", "scene_arena", "scene_dayz"
+        };
+
+        private static readonly string[] SceneBackgroundKeys =
+        {
+            "SceneDark", "SceneBright", "SceneRange", "SceneCity", "SceneForest", "SceneArena", "SceneDayZ"
+        };
         private string _presetSearchText = "";
         private int _selectedSideIndex;
         private bool _sidePopulating;
@@ -1295,17 +1306,29 @@ namespace StsCrosshair
 
         private void BtnPreviewScene_Click(object sender, RoutedEventArgs e)
         {
-            _previewBright = !_previewBright;
+            _previewSceneIndex = (_previewSceneIndex + 1) % SceneKeys.Length;
             ApplyPreviewScene();
         }
 
         private void ApplyPreviewScene()
         {
             if (PreviewBorder == null) return;
-            PreviewBorder.Background = (Brush)FindResource(_previewBright ? "SceneBright" : "SceneDark");
+            if (_sceneCanvases == null)
+            {
+                _sceneCanvases = new[]
+                {
+                    SceneDarkCanvas, SceneBrightCanvas, SceneRangeCanvas,
+                    SceneCityCanvas, SceneForestCanvas, SceneArenaCanvas, SceneDayZCanvas
+                };
+            }
+            for (int i = 0; i < _sceneCanvases.Length; i++)
+            {
+                _sceneCanvases[i].Visibility = i == _previewSceneIndex ? Visibility.Visible : Visibility.Collapsed;
+            }
+            PreviewBorder.Background = (Brush)FindResource(SceneBackgroundKeys[_previewSceneIndex]);
             if (BtnPreviewScene != null)
             {
-                BtnPreviewScene.Content = _loc.Get(_previewBright ? "scene_bright" : "scene_dark");
+                BtnPreviewScene.Content = _loc.Get(SceneKeys[_previewSceneIndex]);
             }
         }
 
