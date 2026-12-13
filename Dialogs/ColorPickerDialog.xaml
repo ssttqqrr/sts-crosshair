@@ -6,7 +6,7 @@
         ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner"
         Background="#141414" Foreground="White"
-        FontFamily="Segoe UI" FontSize="13">
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13">
     <StackPanel Margin="16">
         <Grid>
             <Grid.ColumnDefinitions>

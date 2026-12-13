@@ -30,7 +30,8 @@ updates — in a modern animated black & white GUI (EN / RU / DE).
   when you switch resolutions; drag-to-position, X/Y sliders, multi-monitor
 
 **Presets & sharing**
-- 20 built-in presets in a thumbnail gallery — click to apply
+- 32 built-in presets in a thumbnail gallery (incl. CS2-style micro/dot
+  crosshairs) — click to apply
 - Save your own, star favourites (pinned first, `Alt+1…5` hotkeys),
   search, rename, duplicate, delete
 - **Share codes** (`STS1:…`) — send your exact crosshair to a friend,

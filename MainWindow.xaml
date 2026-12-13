@@ -5,7 +5,7 @@
         Width="1600" Height="900"
         MinWidth="1280" MinHeight="720"
         Background="#0E0E10" Foreground="White"
-        FontFamily="Segoe UI" FontSize="15"
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="15"
         WindowStartupLocation="CenterScreen"
         PreviewKeyDown="Window_PreviewKeyDown">
     <Window.Resources>
@@ -128,7 +128,7 @@
             <!-- Title row + language -->
             <Grid>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="STS CROSSHAIR" FontFamily="{StaticResource DisplayFont}" FontSize="26" VerticalAlignment="Center">
+                    <TextBlock Text="STS CROSSHAIR" FontFamily="{StaticResource DisplayFont}" FontSize="26" FontWeight="SemiBold" VerticalAlignment="Center">
                         <TextBlock.Effect>
                             <DropShadowEffect Color="White" BlurRadius="16" ShadowDepth="0" Opacity="0.5"/>
                         </TextBlock.Effect>
@@ -166,7 +166,13 @@
                 <ScrollViewer x:Name="LeftScroll" Grid.Column="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Margin="0,0,8,0">
 
-                        <Border x:Name="PreviewBorder" Height="230" CornerRadius="14" BorderBrush="#26262B" BorderThickness="1" ClipToBounds="True">
+                        <Border Style="{StaticResource Card}" Margin="0,0,0,0">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,10">
+                                    <TextBlock Tag="preview_label" Text="Preview" Style="{StaticResource SectionHeader}" VerticalAlignment="Center" Margin="0,0,0,0"/>
+                                    <Button x:Name="BtnPreviewScene" Content="Dark scene" Style="{StaticResource SceneButton}" MinWidth="220" HorizontalAlignment="Right" Click="BtnPreviewScene_Click"/>
+                                </Grid>
+                        <Border x:Name="PreviewBorder" Height="250" CornerRadius="16" BorderBrush="#26262B" BorderThickness="1" ClipToBounds="True">
                             <Border.Background>
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
                                     <GradientStop Color="#2B3038" Offset="0"/>
@@ -192,12 +198,12 @@
                                     <Rectangle Canvas.Left="0" Canvas.Top="175" Width="760" Height="55" Fill="#2E2E33" Opacity="0.55"/>
                                 </Canvas>
                                 <Canvas x:Name="SceneRangeCanvas" Visibility="Collapsed">
-                                    <Line X1="380" Y1="0" X2="380" Y2="230" Stroke="#B4B4BA" StrokeThickness="1" StrokeDashArray="4,4"/>
-                                    <Line X1="0" Y1="115" X2="760" Y2="115" Stroke="#B4B4BA" StrokeThickness="1" StrokeDashArray="4,4"/>
-                                    <Ellipse Canvas.Left="295" Canvas.Top="30" Width="170" Height="170" Fill="#FFFFFF" Opacity="0.35" Stroke="#141416" StrokeThickness="3"/>
-                                    <Ellipse Canvas.Left="322" Canvas.Top="57" Width="116" Height="116" Fill="#141416" Stroke="#141416" StrokeThickness="2"/>
-                                    <Ellipse Canvas.Left="345" Canvas.Top="80" Width="70" Height="70" Fill="#FFFFFF" Opacity="0.85"/>
-                                    <Ellipse Canvas.Left="372" Canvas.Top="107" Width="16" Height="16" Fill="#141416"/>
+                                    <Line X1="380" Y1="0" X2="380" Y2="250" Stroke="#B4B4BA" StrokeThickness="1" StrokeDashArray="4,4"/>
+                                    <Line X1="0" Y1="125" X2="760" Y2="125" Stroke="#B4B4BA" StrokeThickness="1" StrokeDashArray="4,4"/>
+                                    <Ellipse Canvas.Left="295" Canvas.Top="40" Width="170" Height="170" Fill="#FFFFFF" Opacity="0.35" Stroke="#141416" StrokeThickness="3"/>
+                                    <Ellipse Canvas.Left="322" Canvas.Top="67" Width="116" Height="116" Fill="#141416" Stroke="#141416" StrokeThickness="2"/>
+                                    <Ellipse Canvas.Left="345" Canvas.Top="90" Width="70" Height="70" Fill="#FFFFFF" Opacity="0.85"/>
+                                    <Ellipse Canvas.Left="372" Canvas.Top="117" Width="16" Height="16" Fill="#141416"/>
                                 </Canvas>
                                 <Canvas x:Name="SceneCityCanvas" Visibility="Collapsed">
                                     <Ellipse Canvas.Left="90" Canvas.Top="28" Width="54" Height="54" Fill="#E8E8EC" Opacity="0.9"/>
@@ -283,48 +289,48 @@
                                 <Button x:Name="BtnToggleOverlay" Content="Hide overlay" Style="{StaticResource PrimaryButton}" Click="BtnToggleOverlay_Click"/>
                                 <Button x:Name="BtnCenterTop" Tag="center" Content="Center" Margin="8,0,0,0" Click="BtnCenterTop_Click"/>
                                 <Button x:Name="BtnPreviewZoom" Content="2×" Margin="8,0,0,0" Click="BtnPreviewZoom_Click"/>
-                                <Button x:Name="BtnPreviewScene" Content="Dark scene" Style="{StaticResource SceneButton}" MinWidth="220" Margin="8,0,0,0" Click="BtnPreviewScene_Click"/>
                             </StackPanel>
                             <TextBlock x:Name="TxtHotkey" Text="Hotkey: Alt+F8" Foreground="#8E8E93"
                                        HorizontalAlignment="Right" VerticalAlignment="Center"/>
                         </Grid>
                         <TextBlock x:Name="LblStatus" Foreground="#8E8E93" Margin="0,6,0,0" Text="Overlay active"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Tag="elements_label" Text="Crosshair parts" Style="{StaticResource SectionHeader}"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <CheckBox x:Name="ChkDot" Tag="show_dot" Content="Center dot" Margin="0,6" Grid.Column="0" Grid.Row="0"
+                                              Checked="ConfigCheck_Changed" Unchecked="ConfigCheck_Changed"/>
+                                    <CheckBox x:Name="ChkLines" Tag="show_lines" Content="Four lines" Margin="0,6" Grid.Column="1" Grid.Row="0"
+                                              Checked="ConfigCheck_Changed" Unchecked="ConfigCheck_Changed"/>
+                                    <CheckBox x:Name="ChkCircle" Tag="show_circle" Content="Circle" Margin="0,6" Grid.Column="0" Grid.Row="1"
+                                              Checked="ConfigCheck_Changed" Unchecked="ConfigCheck_Changed"/>
+                                    <CheckBox x:Name="ChkX" Tag="show_x" Content="X lines" Margin="0,6" Grid.Column="1" Grid.Row="1"
+                                              Checked="ConfigCheck_Changed" Unchecked="ConfigCheck_Changed"/>
+                                    <CheckBox x:Name="ChkOutline" Tag="show_outline" Content="Outline" Margin="0,6" Grid.Column="0" Grid.Row="2"
+                                              Checked="ConfigCheck_Changed" Unchecked="ConfigCheck_Changed"/>
+                                    <CheckBox x:Name="ChkPerSide" Tag="per_side" Content="Per-side lines" Margin="0,6" Grid.Column="1" Grid.Row="2"
+                                              Checked="ConfigCheck_Changed" Unchecked="ConfigCheck_Changed"/>
+                                    <CheckBox x:Name="ChkImage" Tag="image_crosshair" Content="Image crosshair" Margin="0,6" Grid.Column="0" Grid.Row="3"
+                                              Checked="ConfigCheck_Changed" Unchecked="ConfigCheck_Changed"/>
+                                    <CheckBox x:Name="ChkImageTint" Tag="tint_image" Content="Tint image" Margin="0,6" Grid.Column="1" Grid.Row="3"
+                                              Checked="ConfigCheck_Changed" Unchecked="ConfigCheck_Changed"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
 
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
                                 <TextBlock x:Name="TxtSecCrosshair" Tag="sec_crosshair" Text="Crosshair settings" Style="{StaticResource SectionHeader}"/>
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="188"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-
-                                    <StackPanel Grid.Column="0" Margin="0,2,16,0">
-                                        <CheckBox x:Name="ChkDot" Tag="show_dot" Content="Center dot" Margin="0,6"
-                                                  Checked="ConfigCheck_Changed" Unchecked="ConfigCheck_Changed"/>
-                                        <CheckBox x:Name="ChkLines" Tag="show_lines" Content="Four lines" Margin="0,6"
-                                                  Checked="ConfigCheck_Changed" Unchecked="ConfigCheck_Changed"/>
-                                        <CheckBox x:Name="ChkCircle" Tag="show_circle" Content="Circle" Margin="0,6"
-                                                  Checked="ConfigCheck_Changed" Unchecked="ConfigCheck_Changed"/>
-                                        <CheckBox x:Name="ChkX" Tag="show_x" Content="X lines" Margin="0,6"
-                                                  Checked="ConfigCheck_Changed" Unchecked="ConfigCheck_Changed"/>
-                                        <CheckBox x:Name="ChkOutline" Tag="show_outline" Content="Outline" Margin="0,6"
-                                                  Checked="ConfigCheck_Changed" Unchecked="ConfigCheck_Changed"/>
-                                        <CheckBox x:Name="ChkPerSide" Tag="per_side" Content="Per-side lines" Margin="0,6"
-                                                  Checked="ConfigCheck_Changed" Unchecked="ConfigCheck_Changed"/>
-                                        <CheckBox x:Name="ChkImage" Tag="image_crosshair" Content="Image crosshair" Margin="0,6"
-                                                  Checked="ConfigCheck_Changed" Unchecked="ConfigCheck_Changed"/>
-                                        <CheckBox x:Name="ChkImageTint" Tag="tint_image" Content="Tint image" Margin="0,6"
-                                                  Checked="ConfigCheck_Changed" Unchecked="ConfigCheck_Changed"/>
-                                    </StackPanel>
-
-                                    <StackPanel Grid.Column="1">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions><ColumnDefinition Width="132"/><ColumnDefinition Width="*"/><ColumnDefinition Width="52"/></Grid.ColumnDefinitions>
-                                            <TextBlock Tag="dot_size" Text="Dot size" Style="{StaticResource FieldLabel}"/>
-                                            <Slider Grid.Column="1" x:Name="SldDotSize" Minimum="1" Maximum="12" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="ConfigSlider_ValueChanged"/>
-                                            <TextBlock Grid.Column="2" x:Name="ValDotSize" Style="{StaticResource ValueLabel}" Text="3"/>
-                                        </Grid>
+                                <TextBlock Tag="group_lines" Text="Lines" Style="{StaticResource SubHeader}"/>
+                            <StackPanel>
                                         <Grid>
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="132"/><ColumnDefinition Width="*"/><ColumnDefinition Width="52"/></Grid.ColumnDefinitions>
                                             <TextBlock Tag="line_length" Text="Line length" Style="{StaticResource FieldLabel}"/>
@@ -343,6 +349,13 @@
                                             <Slider Grid.Column="1" x:Name="SldThickness" Minimum="1" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="ConfigSlider_ValueChanged"/>
                                             <TextBlock Grid.Column="2" x:Name="ValThickness" Style="{StaticResource ValueLabel}" Text="2"/>
                                         </Grid>
+                                        <TextBlock Tag="group_dot_circle" Text="Dot &amp; circle" Style="{StaticResource SubHeader}"/>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="132"/><ColumnDefinition Width="*"/><ColumnDefinition Width="52"/></Grid.ColumnDefinitions>
+                                            <TextBlock Tag="dot_size" Text="Dot size" Style="{StaticResource FieldLabel}"/>
+                                            <Slider Grid.Column="1" x:Name="SldDotSize" Minimum="1" Maximum="12" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="ConfigSlider_ValueChanged"/>
+                                            <TextBlock Grid.Column="2" x:Name="ValDotSize" Style="{StaticResource ValueLabel}" Text="3"/>
+                                        </Grid>
                                         <Grid>
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="132"/><ColumnDefinition Width="*"/><ColumnDefinition Width="52"/></Grid.ColumnDefinitions>
                                             <TextBlock Tag="circle_radius" Text="Circle radius" Style="{StaticResource FieldLabel}"/>
@@ -355,6 +368,7 @@
                                             <Slider Grid.Column="1" x:Name="SldCircleThickness" Minimum="1" Maximum="8" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="ConfigSlider_ValueChanged"/>
                                             <TextBlock Grid.Column="2" x:Name="ValCircleThickness" Style="{StaticResource ValueLabel}" Text="2"/>
                                         </Grid>
+                                        <TextBlock Tag="group_appearance" Text="Appearance" Style="{StaticResource SubHeader}"/>
                                         <Grid>
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="132"/><ColumnDefinition Width="*"/><ColumnDefinition Width="52"/></Grid.ColumnDefinitions>
                                             <TextBlock Tag="opacity" Text="Opacity" Style="{StaticResource FieldLabel}"/>
@@ -367,43 +381,69 @@
                                             <Slider Grid.Column="1" x:Name="SldOutline" Minimum="0" Maximum="4" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="ConfigSlider_ValueChanged"/>
                                             <TextBlock Grid.Column="2" x:Name="ValOutline" Style="{StaticResource ValueLabel}" Text="1"/>
                                         </Grid>
-                                        <Grid Margin="0,10,0,0">
-                                            <Grid.ColumnDefinitions><ColumnDefinition Width="132"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                            <TextBlock Tag="side" Text="Side" Style="{StaticResource FieldLabel}"/>
-                                            <ComboBox Grid.Column="1" x:Name="SideCombo" SelectionChanged="SideCombo_SelectionChanged"/>
-                                        </Grid>
-                                        <Grid>
-                                            <Grid.ColumnDefinitions><ColumnDefinition Width="132"/><ColumnDefinition Width="*"/><ColumnDefinition Width="52"/></Grid.ColumnDefinitions>
-                                            <TextBlock Tag="line_length" Text="Line length" Style="{StaticResource FieldLabel}"/>
-                                            <Slider Grid.Column="1" x:Name="SldSideLength" Minimum="2" Maximum="40" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="SideSlider_ValueChanged"/>
-                                            <TextBlock Grid.Column="2" x:Name="ValSideLength" Style="{StaticResource ValueLabel}" Text="14"/>
-                                        </Grid>
-                                        <Grid>
-                                            <Grid.ColumnDefinitions><ColumnDefinition Width="132"/><ColumnDefinition Width="*"/><ColumnDefinition Width="52"/></Grid.ColumnDefinitions>
-                                            <TextBlock Tag="gap" Text="Gap" Style="{StaticResource FieldLabel}"/>
-                                            <Slider Grid.Column="1" x:Name="SldSideGap" Minimum="0" Maximum="30" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="SideSlider_ValueChanged"/>
-                                            <TextBlock Grid.Column="2" x:Name="ValSideGap" Style="{StaticResource ValueLabel}" Text="6"/>
-                                        </Grid>
-                                        <Grid>
-                                            <Grid.ColumnDefinitions><ColumnDefinition Width="132"/><ColumnDefinition Width="*"/><ColumnDefinition Width="52"/></Grid.ColumnDefinitions>
-                                            <TextBlock Tag="thickness" Text="Thickness" Style="{StaticResource FieldLabel}"/>
-                                            <Slider Grid.Column="1" x:Name="SldSideThick" Minimum="1" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="SideSlider_ValueChanged"/>
-                                            <TextBlock Grid.Column="2" x:Name="ValSideThick" Style="{StaticResource ValueLabel}" Text="2"/>
-                                        </Grid>
-                                        <Grid Margin="0,10,0,0">
-                                            <Grid.ColumnDefinitions><ColumnDefinition Width="132"/><ColumnDefinition Width="*"/><ColumnDefinition Width="52"/></Grid.ColumnDefinitions>
-                                            <TextBlock Tag="image_size" Text="Image size" Style="{StaticResource FieldLabel}"/>
-                                            <Slider Grid.Column="1" x:Name="SldImageScale" Minimum="25" Maximum="300" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="ConfigSlider_ValueChanged"/>
-                                            <TextBlock Grid.Column="2" x:Name="ValImageScale" Style="{StaticResource ValueLabel}" Text="100%"/>
-                                        </Grid>
-                                        <Grid Margin="0,6,0,0">
-                                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                            <Button x:Name="BtnChooseImage" Tag="choose_image" Content="Choose image…" Click="BtnChooseImage_Click"/>
-                                            <TextBlock Grid.Column="1" x:Name="TxtCurrentImage" Foreground="#8E8E93" VerticalAlignment="Center"
-                                                       Margin="12,0,0,0" TextTrimming="CharacterEllipsis" Text="No image selected"/>
-                                        </Grid>
-                                    </StackPanel>
+                            </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Tag="advanced_label" Text="Advanced" Style="{StaticResource SectionHeader}"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="132"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <TextBlock Tag="side" Text="Side" Style="{StaticResource FieldLabel}"/>
+                                    <ComboBox Grid.Column="1" x:Name="SideCombo" SelectionChanged="SideCombo_SelectionChanged"/>
                                 </Grid>
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="132"/><ColumnDefinition Width="*"/><ColumnDefinition Width="52"/></Grid.ColumnDefinitions>
+                                    <TextBlock Tag="line_length" Text="Line length" Style="{StaticResource FieldLabel}"/>
+                                    <Slider Grid.Column="1" x:Name="SldSideLength" Minimum="2" Maximum="40" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="SideSlider_ValueChanged"/>
+                                    <TextBlock Grid.Column="2" x:Name="ValSideLength" Style="{StaticResource ValueLabel}" Text="14"/>
+                                </Grid>
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="132"/><ColumnDefinition Width="*"/><ColumnDefinition Width="52"/></Grid.ColumnDefinitions>
+                                    <TextBlock Tag="gap" Text="Gap" Style="{StaticResource FieldLabel}"/>
+                                    <Slider Grid.Column="1" x:Name="SldSideGap" Minimum="0" Maximum="30" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="SideSlider_ValueChanged"/>
+                                    <TextBlock Grid.Column="2" x:Name="ValSideGap" Style="{StaticResource ValueLabel}" Text="6"/>
+                                </Grid>
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="132"/><ColumnDefinition Width="*"/><ColumnDefinition Width="52"/></Grid.ColumnDefinitions>
+                                    <TextBlock Tag="thickness" Text="Thickness" Style="{StaticResource FieldLabel}"/>
+                                    <Slider Grid.Column="1" x:Name="SldSideThick" Minimum="1" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="SideSlider_ValueChanged"/>
+                                    <TextBlock Grid.Column="2" x:Name="ValSideThick" Style="{StaticResource ValueLabel}" Text="2"/>
+                                </Grid>
+                                <Grid Margin="0,10,0,0">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="132"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <TextBlock Tag="line_ends" Text="Line ends" Style="{StaticResource FieldLabel}"/>
+                                    <ComboBox Grid.Column="1" x:Name="ComboLineEnds" SelectionChanged="StyleCombo_Changed"/>
+                                </Grid>
+                                <Grid Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="132"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <TextBlock Tag="dot_shape" Text="Dot shape" Style="{StaticResource FieldLabel}"/>
+                                    <ComboBox Grid.Column="1" x:Name="ComboDotShape" SelectionChanged="StyleCombo_Changed"/>
+                                </Grid>
+                                <Grid Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="132"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <TextBlock Tag="outline_color" Text="Outline color" Style="{StaticResource FieldLabel}"/>
+                                    <ComboBox Grid.Column="1" x:Name="ComboOutlineColor" SelectionChanged="StyleCombo_Changed"/>
+                                </Grid>
+                                <Grid Margin="0,10,0,0">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="132"/><ColumnDefinition Width="*"/><ColumnDefinition Width="52"/></Grid.ColumnDefinitions>
+                                    <TextBlock Tag="image_size" Text="Image size" Style="{StaticResource FieldLabel}"/>
+                                    <Slider Grid.Column="1" x:Name="SldImageScale" Minimum="25" Maximum="300" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="ConfigSlider_ValueChanged"/>
+                                    <TextBlock Grid.Column="2" x:Name="ValImageScale" Style="{StaticResource ValueLabel}" Text="100%"/>
+                                </Grid>
+                                <Grid Margin="0,6,0,0">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <Button x:Name="BtnChooseImage" Tag="choose_image" Content="Choose image…" Click="BtnChooseImage_Click"/>
+                                    <TextBlock Grid.Column="1" x:Name="TxtCurrentImage" Foreground="#8E8E93" VerticalAlignment="Center"
+                                               Margin="12,0,0,0" TextTrimming="CharacterEllipsis" Text="No image selected"/>
+                                </Grid>
+                                <CheckBox x:Name="ChkPreviewGuides" Tag="preview_guides" Content="Preview guides" Margin="0,12,0,0"
+                                          Checked="PreviewGuidesCheck_Changed" Unchecked="PreviewGuidesCheck_Changed"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                    <Button x:Name="BtnRandomize" Tag="randomize" Content="Randomize" Click="BtnRandomize_Click"/>
+                                    <Button x:Name="BtnResetDefaults" Tag="reset_defaults" Content="Reset" Margin="8,0,0,0" Click="BtnResetDefaults_Click"/>
+                                </StackPanel>
                             </StackPanel>
                         </Border>
 

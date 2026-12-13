@@ -258,6 +258,86 @@ namespace StsCrosshair.Services
                     LineLength = 14, Gap = 6, Thickness = 2,
                     ShowOutline = true, OutlineThickness = 2,
                     ColorHex = "#000000"
+                },
+                new CrosshairConfig
+                {
+                    Id = "builtin-cs2-default", Name = "builtin_cs2_default", IsBuiltIn = true,
+                    ShowDot = false, ShowLines = true,
+                    LineLength = 3, Gap = 0, Thickness = 2,
+                    ColorHex = "#00E436"
+                },
+                new CrosshairConfig
+                {
+                    Id = "builtin-cs2-dot", Name = "builtin_cs2_dot", IsBuiltIn = true,
+                    ShowDot = true, DotSize = 3, ShowLines = false,
+                    ColorHex = "#00E436"
+                },
+                new CrosshairConfig
+                {
+                    Id = "builtin-cs2-micro", Name = "builtin_cs2_micro", IsBuiltIn = true,
+                    ShowDot = true, DotSize = 1, ShowLines = true,
+                    LineLength = 4, Gap = 1, Thickness = 1,
+                    ColorHex = "#FFFFFF"
+                },
+                new CrosshairConfig
+                {
+                    Id = "builtin-cs2-compact", Name = "builtin_cs2_compact", IsBuiltIn = true,
+                    ShowDot = true, DotSize = 1, ShowLines = true,
+                    LineLength = 5, Gap = 2, Thickness = 1,
+                    ColorHex = "#00E436"
+                },
+                new CrosshairConfig
+                {
+                    Id = "builtin-cs2-classic", Name = "builtin_cs2_classic", IsBuiltIn = true,
+                    ShowDot = true, DotSize = 2, ShowLines = true,
+                    LineLength = 8, Gap = 3, Thickness = 2,
+                    ColorHex = "#00E436"
+                },
+                new CrosshairConfig
+                {
+                    Id = "builtin-micro-dot", Name = "builtin_micro_dot", IsBuiltIn = true,
+                    ShowDot = true, DotSize = 2, ShowLines = false,
+                    ColorHex = "#FFFFFF"
+                },
+                new CrosshairConfig
+                {
+                    Id = "builtin-tiny-dot", Name = "builtin_tiny_dot", IsBuiltIn = true,
+                    ShowDot = true, DotSize = 2, ShowLines = false,
+                    ColorHex = "#00FF41"
+                },
+                new CrosshairConfig
+                {
+                    Id = "builtin-pinpoint", Name = "builtin_pinpoint", IsBuiltIn = true,
+                    ShowDot = true, DotSize = 1, ShowLines = true,
+                    LineLength = 2, Gap = 1, Thickness = 1,
+                    ColorHex = "#FFFFFF"
+                },
+                new CrosshairConfig
+                {
+                    Id = "builtin-mini-cross", Name = "builtin_mini_cross", IsBuiltIn = true,
+                    ShowDot = false, ShowLines = true,
+                    LineLength = 4, Gap = 2, Thickness = 1,
+                    ColorHex = "#00E5FF"
+                },
+                new CrosshairConfig
+                {
+                    Id = "builtin-dot-plus", Name = "builtin_dot_plus", IsBuiltIn = true,
+                    ShowDot = true, DotSize = 3, ShowLines = true,
+                    LineLength = 3, Gap = 3, Thickness = 1,
+                    ColorHex = "#00E436"
+                },
+                new CrosshairConfig
+                {
+                    Id = "builtin-cs2-yellow", Name = "builtin_cs2_yellow", IsBuiltIn = true,
+                    ShowDot = true, DotSize = 1, ShowLines = true,
+                    LineLength = 6, Gap = 2, Thickness = 2,
+                    ColorHex = "#FFFF00"
+                },
+                new CrosshairConfig
+                {
+                    Id = "builtin-cs2-red-dot", Name = "builtin_cs2_red_dot", IsBuiltIn = true,
+                    ShowDot = true, DotSize = 3, ShowLines = false,
+                    ColorHex = "#FF2222"
                 }
             };
         }

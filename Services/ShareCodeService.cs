@@ -34,6 +34,9 @@ namespace StsCrosshair.Services
             [JsonPropertyName("ot")] public double Ot { get; set; }
             [JsonPropertyName("col")] public string Col { get; set; }
             [JsonPropertyName("op")] public int Op { get; set; }
+            [JsonPropertyName("ends")] public bool Ends { get; set; }
+            [JsonPropertyName("dotSq")] public bool DotSq { get; set; }
+            [JsonPropertyName("olm")] public int Olm { get; set; }
             [JsonPropertyName("ps")] public SidePayload[] Ps { get; set; }
             [JsonPropertyName("img")] public bool Img { get; set; }
             [JsonPropertyName("imgScale")] public double ImgScale { get; set; }
@@ -68,6 +71,10 @@ namespace StsCrosshair.Services
                 Ot = cfg.OutlineThickness,
                 Col = cfg.ColorHex,
                 Op = (int)Math.Round(Math.Max(0.1, Math.Min(1.0, cfg.Opacity)) * 100.0),
+                Ends = cfg.RoundLineEnds,
+                DotSq = cfg.DotSquare,
+                Olm = string.Equals(cfg.OutlineColorMode, "Black", StringComparison.OrdinalIgnoreCase) ? 1
+                    : string.Equals(cfg.OutlineColorMode, "White", StringComparison.OrdinalIgnoreCase) ? 2 : 0,
                 Ps = cfg.PerSide
                     ? new[]
                     {
@@ -172,7 +179,10 @@ namespace StsCrosshair.Services
                 ShowOutline = payload.Ol,
                 OutlineThickness = Clamp(payload.Ot, 0, 4, 1),
                 ColorHex = SanitizeColor(payload.Col),
-                Opacity = Math.Max(10, Math.Min(100, payload.Op)) / 100.0
+                Opacity = Math.Max(10, Math.Min(100, payload.Op)) / 100.0,
+                RoundLineEnds = payload.Ends,
+                DotSquare = payload.DotSq,
+                OutlineColorMode = payload.Olm == 1 ? "Black" : payload.Olm == 2 ? "White" : "Auto"
             };
 
             if (payload.Ps != null && payload.Ps.Length == 4)

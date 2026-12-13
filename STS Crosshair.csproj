@@ -15,7 +15,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Resource Include="Assets\Fonts\Orbitron-Bold.ttf" LogicalName="Assets/Fonts/Orbitron-Bold.ttf" />
+    <Resource Include="Assets\Fonts\Rajdhani-700.ttf" LogicalName="Assets/Fonts/Rajdhani-700.ttf" />
+    <Resource Include="Assets\Fonts\Rajdhani-600.ttf" LogicalName="Assets/Fonts/Rajdhani-600.ttf" />
   </ItemGroup>
 
 </Project>

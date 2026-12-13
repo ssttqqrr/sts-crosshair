@@ -113,6 +113,7 @@ namespace StsCrosshair
         private string _presetSearchText = "";
         private int _selectedSideIndex;
         private bool _sidePopulating;
+        private bool _populatingCombos;
         private OverlayWindow _overlay;
         private string _activePresetId;
         private bool _loading = true;
@@ -414,6 +415,8 @@ namespace StsCrosshair
                 PopulateSides();
                 PopulateSideSliders(false);
                 UpdateImageNameLabel();
+                PopulateNewCombos();
+                ChkPreviewGuides.IsChecked = _settings.PreviewGuides;
             }
             finally
             {
@@ -450,6 +453,9 @@ namespace StsCrosshair
             _current.Opacity = SldOpacity.Value / 100.0;
             _current.OutlineThickness = SldOutline.Value;
             _current.ImageScale = SldImageScale.Value / 100.0;
+            _current.RoundLineEnds = ComboLineEnds.SelectedIndex == 1;
+            _current.DotSquare = ComboDotShape.SelectedIndex == 1;
+            _current.OutlineColorMode = OutlineModeFromIndex(ComboOutlineColor.SelectedIndex);
 
             if (SldPosX.Maximum > 0) _current.RatioX = SldPosX.Value / SldPosX.Maximum;
             if (SldPosY.Maximum > 0) _current.RatioY = SldPosY.Value / SldPosY.Maximum;
@@ -493,6 +499,9 @@ namespace StsCrosshair
             SldSideLength.IsEnabled = sideActive;
             SldSideGap.IsEnabled = sideActive;
             SldSideThick.IsEnabled = sideActive;
+            ComboLineEnds.IsEnabled = para && linesActive;
+            ComboDotShape.IsEnabled = para && ChkDot.IsChecked == true;
+            ComboOutlineColor.IsEnabled = para && ChkOutline.IsChecked == true;
         }
 
         private void PopulatePositionSliders()
@@ -571,6 +580,23 @@ namespace StsCrosshair
             double w = PreviewCanvas.ActualWidth > 0 ? PreviewCanvas.ActualWidth : 500;
             double h = PreviewCanvas.ActualHeight > 0 ? PreviewCanvas.ActualHeight : 185;
             CrosshairRenderer.Draw(PreviewCanvas, w / 2.0, h / 2.0, _current, _previewZoom ? 2.0 : 1.0);
+            if (_settings.PreviewGuides)
+            {
+                var guideBrush = new SolidColorBrush(Color.FromArgb(90, 255, 255, 255));
+                var dash = new DoubleCollection { 4, 4 };
+                var horizontal = new System.Windows.Shapes.Line
+                {
+                    X1 = 0, X2 = w, Y1 = h / 2.0, Y2 = h / 2.0,
+                    Stroke = guideBrush, StrokeThickness = 1, StrokeDashArray = dash
+                };
+                var vertical = new System.Windows.Shapes.Line
+                {
+                    X1 = w / 2.0, X2 = w / 2.0, Y1 = 0, Y2 = h,
+                    Stroke = guideBrush, StrokeThickness = 1, StrokeDashArray = dash
+                };
+                PreviewCanvas.Children.Add(horizontal);
+                PreviewCanvas.Children.Add(vertical);
+            }
         }
 
         private void PreviewCanvas_SizeChanged(object sender, SizeChangedEventArgs e)
@@ -788,6 +814,7 @@ namespace StsCrosshair
             RebuildGallery();
             PopulateSides();
             PopulateSideSliders(false);
+            PopulateNewCombos();
             ApplyPreviewScene();
             UpdateHotkeyLabel();
             UpdateImageNameLabel();
@@ -1301,6 +1328,107 @@ namespace StsCrosshair
         }
 
         // ---------------------------------------------------------------- preview helpers
+
+        private void PopulateNewCombos()
+        {
+            if (ComboLineEnds == null) return;
+            _populatingCombos = true;
+            try
+            {
+                ComboLineEnds.Items.Clear();
+                ComboLineEnds.Items.Add(_loc.Get("ends_square"));
+                ComboLineEnds.Items.Add(_loc.Get("ends_round"));
+                ComboLineEnds.SelectedIndex = _current.RoundLineEnds ? 1 : 0;
+
+                ComboDotShape.Items.Clear();
+                ComboDotShape.Items.Add(_loc.Get("shape_round"));
+                ComboDotShape.Items.Add(_loc.Get("shape_square"));
+                ComboDotShape.SelectedIndex = _current.DotSquare ? 1 : 0;
+
+                ComboOutlineColor.Items.Clear();
+                ComboOutlineColor.Items.Add(_loc.Get("outline_auto"));
+                ComboOutlineColor.Items.Add(_loc.Get("outline_black"));
+                ComboOutlineColor.Items.Add(_loc.Get("outline_white"));
+                ComboOutlineColor.SelectedIndex = OutlineModeIndex(_current.OutlineColorMode);
+            }
+            finally
+            {
+                _populatingCombos = false;
+            }
+        }
+
+        private static int OutlineModeIndex(string mode)
+        {
+            if (string.Equals(mode, "Black", StringComparison.OrdinalIgnoreCase)) return 1;
+            if (string.Equals(mode, "White", StringComparison.OrdinalIgnoreCase)) return 2;
+            return 0;
+        }
+
+        private static string OutlineModeFromIndex(int index)
+        {
+            return index == 1 ? "Black" : index == 2 ? "White" : "Auto";
+        }
+
+        private void StyleCombo_Changed(object sender, SelectionChangedEventArgs e)
+        {
+            if (_loading || _populatingCombos) return;
+            OnConfigEdited();
+        }
+
+        private void PreviewGuidesCheck_Changed(object sender, RoutedEventArgs e)
+        {
+            if (_loading) return;
+            _settings.PreviewGuides = ChkPreviewGuides.IsChecked == true;
+            RefreshPreview();
+            ScheduleSaveSettings();
+        }
+
+        private void BtnRandomize_Click(object sender, RoutedEventArgs e)
+        {
+            var rnd = new Random();
+            _current.ShowDot = rnd.Next(2) == 0;
+            _current.ShowLines = rnd.Next(2) == 0;
+            _current.ShowCircle = rnd.Next(3) == 0;
+            _current.ShowX = rnd.Next(4) == 0;
+            if (!_current.ShowDot && !_current.ShowLines && !_current.ShowCircle && !_current.ShowX)
+                _current.ShowDot = true;
+            _current.ShowOutline = rnd.Next(2) == 0;
+            _current.DotSize = rnd.Next(1, 7);
+            _current.LineLength = rnd.Next(6, 27);
+            _current.Gap = rnd.Next(0, 14);
+            _current.Thickness = rnd.Next(1, 6);
+            _current.CircleRadius = rnd.Next(10, 42);
+            _current.CircleThickness = rnd.Next(1, 5);
+            _current.Opacity = rnd.Next(70, 101) / 100.0;
+            _current.OutlineThickness = rnd.Next(0, 3);
+            _current.PerSide = false;
+            _current.UseImage = false;
+            _current.RoundLineEnds = rnd.Next(2) == 0;
+            _current.DotSquare = rnd.Next(2) == 0;
+            _current.OutlineColorMode = OutlineModeFromIndex(rnd.Next(3));
+            _current.ColorHex = SwatchHexes[rnd.Next(SwatchHexes.Length)];
+
+            _activePresetId = null;
+            PopulateControls();
+            HighlightPresetButtons();
+            SetStatus(_loc.Get("modified_status"));
+            ScheduleSaveSettings();
+        }
+
+        private void BtnResetDefaults_Click(object sender, RoutedEventArgs e)
+        {
+            var classic = _builtIns[1].Clone();
+            classic.RatioX = _current.RatioX;
+            classic.RatioY = _current.RatioY;
+            classic.MonitorIndex = _current.MonitorIndex;
+            classic.MonitorDeviceName = _current.MonitorDeviceName;
+            _current = classic;
+            _activePresetId = classic.Id;
+            PopulateControls();
+            RebuildGallery();
+            SetStatus(string.Format(_loc.Get("applied_status"), DisplayName(classic)));
+            SaveSettingsNow();
+        }
 
         private void BtnPreviewZoom_Click(object sender, RoutedEventArgs e)
         {
@@ -2548,6 +2676,7 @@ namespace StsCrosshair
             _settings.Locked = ChkLock != null ? ChkLock.IsChecked == true : _settings.Locked;
             _settings.StartWithWindows = ChkStartWindows != null && ChkStartWindows.IsChecked == true;
             _settings.AnimationsEnabled = ChkAnimations != null ? ChkAnimations.IsChecked == true : _settings.AnimationsEnabled;
+            _settings.PreviewGuides = ChkPreviewGuides != null && ChkPreviewGuides.IsChecked == true;
             _settings.CheckUpdates = ChkCheckUpdates != null && ChkCheckUpdates.IsChecked == true;
             _settings.AutoProfiles = ChkAutoProfiles != null && ChkAutoProfiles.IsChecked == true;
             _settings.MonitorIndex = _current.MonitorIndex;

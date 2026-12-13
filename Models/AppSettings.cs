@@ -11,6 +11,7 @@ namespace StsCrosshair.Models
         public int MonitorIndex { get; set; } = 0;
         public string ToggleHotkey { get; set; } = "Alt+F8";
         public bool AnimationsEnabled { get; set; } = true;
+        public bool PreviewGuides { get; set; }
         public bool CheckUpdates { get; set; } = true;
         public string LastUpdateCheckUtc { get; set; }
         public bool AutoProfiles { get; set; }

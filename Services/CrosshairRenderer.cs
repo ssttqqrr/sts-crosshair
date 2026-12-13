@@ -90,9 +90,21 @@ namespace StsCrosshair.Services
                 // Missing/broken image: fall through to parametric drawing.
             }
 
-            // Outline uses the opposite pole (black behind light colors, white behind dark) for visibility.
-            double luminance = 0.299 * color.R + 0.587 * color.G + 0.114 * color.B;
-            var outlineBrush = new SolidColorBrush(luminance > 140 ? Colors.Black : Colors.White) { Opacity = cfg.Opacity };
+            Brush outlineBrush;
+            if (string.Equals(cfg.OutlineColorMode, "Black", StringComparison.OrdinalIgnoreCase))
+            {
+                outlineBrush = new SolidColorBrush(Colors.Black) { Opacity = cfg.Opacity };
+            }
+            else if (string.Equals(cfg.OutlineColorMode, "White", StringComparison.OrdinalIgnoreCase))
+            {
+                outlineBrush = new SolidColorBrush(Colors.White) { Opacity = cfg.Opacity };
+            }
+            else
+            {
+                // Auto: opposite pole (black behind light colors, white behind dark) for visibility.
+                double luminance = 0.299 * color.R + 0.587 * color.G + 0.114 * color.B;
+                outlineBrush = new SolidColorBrush(luminance > 140 ? Colors.Black : Colors.White) { Opacity = cfg.Opacity };
+            }
 
             double len = cfg.LineLength * scale;
             double gap = cfg.Gap * scale;
@@ -123,14 +135,15 @@ namespace StsCrosshair.Services
                     new[] { -1.0, -1.0 }, new[] { 1.0, -1.0 },
                     new[] { -1.0,  1.0 }, new[] {  1.0,  1.0 }
                 };
+                var xCap = cfg.RoundLineEnds ? PenLineCap.Round : PenLineCap.Square;
                 foreach (var arm in arms)
                 {
                     double x1 = centerX + arm[0] * start * u;
                     double y1 = centerY + arm[1] * start * u;
                     double x2 = centerX + arm[0] * end * u;
                     double y2 = centerY + arm[1] * end * u;
-                    if (outline > 0) AddLine(canvas, x1, y1, x2, y2, thick + outline * 2, outlineBrush);
-                    AddLine(canvas, x1, y1, x2, y2, thick, brush);
+                    if (outline > 0) AddLine(canvas, x1, y1, x2, y2, thick + outline * 2, outlineBrush, xCap);
+                    AddLine(canvas, x1, y1, x2, y2, thick, brush, xCap);
                 }
             }
 
@@ -154,18 +167,45 @@ namespace StsCrosshair.Services
                 FramedRect(canvas, centerX - thickB / 2, centerY + gapB, thickB, lenB, outline, outlineBrush, brush);
                 FramedRect(canvas, centerX - gapL - lenL, centerY - thickL / 2, lenL, thickL, outline, outlineBrush, brush);
                 FramedRect(canvas, centerX + gapR, centerY - thickR / 2, lenR, thickR, outline, outlineBrush, brush);
+
+                if (cfg.RoundLineEnds)
+                {
+                    AddEndCap(canvas, centerX, centerY - gapT - lenT, thickT, outline, outlineBrush, brush);
+                    AddEndCap(canvas, centerX, centerY + gapB + lenB, thickB, outline, outlineBrush, brush);
+                    AddEndCap(canvas, centerX - gapL - lenL, centerY, thickL, outline, outlineBrush, brush);
+                    AddEndCap(canvas, centerX + gapR + lenR, centerY, thickR, outline, outlineBrush, brush);
+                }
             }
 
             // --- Center dot (on top) ---
             if (cfg.ShowDot)
             {
                 double d = Math.Max(1.0, cfg.DotSize * scale);
-                if (outline > 0)
+                if (cfg.DotSquare)
                 {
-                    AddFilledEllipse(canvas, centerX, centerY, d + outline * 2, outlineBrush);
+                    if (outline > 0)
+                    {
+                        double od = d + outline * 2;
+                        AddRect(canvas, centerX - od / 2, centerY - od / 2, od, od, outlineBrush);
+                    }
+                    AddRect(canvas, centerX - d / 2, centerY - d / 2, d, d, brush);
                 }
-                AddFilledEllipse(canvas, centerX, centerY, d, brush);
+                else
+                {
+                    if (outline > 0)
+                    {
+                        AddFilledEllipse(canvas, centerX, centerY, d + outline * 2, outlineBrush);
+                    }
+                    AddFilledEllipse(canvas, centerX, centerY, d, brush);
+                }
             }
+        }
+
+        private static void AddEndCap(Canvas canvas, double cx, double cy, double diameter,
+                                      double outline, Brush outlineBrush, Brush brush)
+        {
+            if (outline > 0) AddFilledEllipse(canvas, cx, cy, diameter + outline * 2, outlineBrush);
+            AddFilledEllipse(canvas, cx, cy, diameter, brush);
         }
 
         private static void FramedRect(Canvas canvas, double x, double y, double w, double h,
@@ -297,15 +337,15 @@ namespace StsCrosshair.Services
             return (byte)Math.Round(value);
         }
 
-        private static void AddLine(Canvas canvas, double x1, double y1, double x2, double y2, double thickness, Brush stroke)
+        private static void AddLine(Canvas canvas, double x1, double y1, double x2, double y2, double thickness, Brush stroke, PenLineCap cap)
         {
             var line = new Line
             {
                 X1 = x1, Y1 = y1, X2 = x2, Y2 = y2,
                 Stroke = stroke,
                 StrokeThickness = thickness,
-                StrokeStartLineCap = PenLineCap.Square,
-                StrokeEndLineCap = PenLineCap.Square
+                StrokeStartLineCap = cap,
+                StrokeEndLineCap = cap
             };
             canvas.Children.Add(line);
         }

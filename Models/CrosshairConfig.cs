@@ -43,6 +43,11 @@ namespace StsCrosshair.Models
         public double GapRight { get; set; }
         public double ThickRight { get; set; }
 
+        // Style options
+        public bool RoundLineEnds { get; set; }
+        public bool DotSquare { get; set; }
+        public string OutlineColorMode { get; set; } = "Auto"; // Auto | Black | White
+
         // Image crosshair (file name inside %AppData%\STS Crosshair\images\)
         public bool UseImage { get; set; }
         public string ImageFile { get; set; }
