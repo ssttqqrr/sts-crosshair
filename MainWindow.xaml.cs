@@ -52,6 +52,18 @@ namespace StsCrosshair
         [DllImport("user32.dll")]
         private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
 
+        [StructLayout(LayoutKind.Sequential)]
+        private struct NativeRect
+        {
+            public int Left, Top, Right, Bottom;
+        }
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr MonitorFromRect(ref NativeRect rect, uint flags);
+
+        [DllImport("shcore.dll")]
+        private static extern int GetDpiForMonitor(IntPtr monitor, int dpiType, out uint dpiX, out uint dpiY);
+
         private static readonly string[] SwatchHexes =
         {
             "#FFFFFF", "#000000", "#00E436", "#FF0000",
@@ -65,7 +77,7 @@ namespace StsCrosshair
 
         private readonly PresetStore _store;
         private readonly LocalizationService _loc;
-        private readonly Forms.Screen[] _screens;
+        private Forms.Screen[] _screens;
         private readonly List<CrosshairConfig> _builtIns;
         private readonly List<CrosshairConfig> _userPresets;
         private readonly AppSettings _settings;
@@ -103,11 +115,7 @@ namespace StsCrosshair
             _settings = _store.LoadSettings();
             _loc = new LocalizationService(_settings.Language);
 
-            _screens = Forms.Screen.AllScreens
-                .OrderByDescending(s => s.Primary)
-                .ThenBy(s => s.Bounds.X)
-                .ThenBy(s => s.Bounds.Y)
-                .ToArray();
+            _screens = SortScreens(Forms.Screen.AllScreens);
 
             _builtIns = PresetStore.CreateBuiltIns();
             foreach (var builtin in _builtIns)
@@ -126,13 +134,14 @@ namespace StsCrosshair
             _settings.StartWithWindows = IsAutostartEnabled();
 
             // Dock to the right edge of the primary screen so the centered overlay
-            // crosshair does not cover the controls.
+            // crosshair does not cover the controls. (Coordinates are DIP; the
+            // screen bounds from WinForms are physical pixels, so convert.)
             try
             {
-                var primary = _screens[0];
+                var primaryDip = GetScreenDipBounds(_screens[0]);
                 WindowStartupLocation = WindowStartupLocation.Manual;
-                Left = primary.Bounds.X + Math.Max(0, primary.Bounds.Width - (int)Width - 24);
-                Top = primary.Bounds.Y + Math.Max(8, (primary.Bounds.Height - (int)Height) / 2);
+                Left = primaryDip.X + Math.Max(0, primaryDip.Width - Width - 24);
+                Top = primaryDip.Y + Math.Max(8, (primaryDip.Height - Height) / 2);
             }
             catch
             {
@@ -146,6 +155,21 @@ namespace StsCrosshair
             _gameTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
             _gameTimer.Tick += GameTimer_Tick;
             _gameTimer.Start();
+
+            SystemEvents.DisplaySettingsChanged += (s, e) =>
+            {
+                try
+                {
+                    Dispatcher.Invoke(() =>
+                    {
+                        RefreshScreens();
+                        RefreshOverlay(true);
+                    });
+                }
+                catch
+                {
+                }
+            };
 
             LocationChanged += (s, e) => { if (IsLoaded && !_loading) ScheduleSaveSettings(); };
             SizeChanged += (s, e) => { if (IsLoaded && !_loading) ScheduleSaveSettings(); };
@@ -189,6 +213,111 @@ namespace StsCrosshair
             int index = _current.MonitorIndex;
             if (index < 0 || index >= _screens.Length) index = 0;
             return index;
+        }
+
+        private static Forms.Screen[] SortScreens(Forms.Screen[] screens)
+        {
+            return screens
+                .OrderByDescending(s => s.Primary)
+                .ThenBy(s => s.Bounds.X)
+                .ThenBy(s => s.Bounds.Y)
+                .ToArray();
+        }
+
+        /// <summary>
+        /// Screen bounds converted to DIP (WPF coordinates). WinForms reports
+        /// physical pixels; at display scaling &gt;100% (common at stretched
+        /// resolutions) using them directly sizes the overlay too large and
+        /// pushes the crosshair off-center.
+        /// </summary>
+        private Rect GetScreenDipBounds(Forms.Screen screen)
+        {
+            double scale = GetDpiScaleForScreen(screen);
+            return new Rect(
+                screen.Bounds.X / scale,
+                screen.Bounds.Y / scale,
+                screen.Bounds.Width / scale,
+                screen.Bounds.Height / scale);
+        }
+
+        private double GetDpiScaleForScreen(Forms.Screen screen)
+        {
+            try
+            {
+                var rect = new NativeRect
+                {
+                    Left = screen.Bounds.X,
+                    Top = screen.Bounds.Y,
+                    Right = screen.Bounds.Right,
+                    Bottom = screen.Bounds.Bottom
+                };
+                IntPtr monitor = MonitorFromRect(ref rect, 2);
+                uint dpiX, dpiY;
+                if (GetDpiForMonitor(monitor, 0, out dpiX, out dpiY) == 0 && dpiX > 0)
+                    return dpiX / 96.0;
+            }
+            catch
+            {
+            }
+            try
+            {
+                var dpi = VisualTreeHelper.GetDpi(this);
+                if (dpi.DpiScaleX > 0) return dpi.DpiScaleX;
+            }
+            catch
+            {
+            }
+            return 1.0;
+        }
+
+        /// <summary>Re-reads monitors after a resolution/mode switch. Returns true if anything changed.</summary>
+        private bool RefreshScreens()
+        {
+            try
+            {
+                var fresh = SortScreens(Forms.Screen.AllScreens);
+                bool changed = fresh.Length != _screens.Length;
+                if (!changed)
+                {
+                    for (int i = 0; i < fresh.Length; i++)
+                    {
+                        if (!string.Equals(fresh[i].DeviceName, _screens[i].DeviceName, StringComparison.OrdinalIgnoreCase) ||
+                            fresh[i].Bounds != _screens[i].Bounds)
+                        {
+                            changed = true;
+                            break;
+                        }
+                    }
+                }
+                if (changed)
+                {
+                    _screens = fresh;
+                    PopulateMonitors();
+                    PopulatePositionSliders();
+                    if (ChkShowOverlay != null && ChkShowOverlay.IsChecked == true)
+                    {
+                        RefreshOverlay(true);
+                    }
+                }
+                return changed;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private void EnsureOverlayBounds()
+        {
+            if (_overlay == null || !_overlay.IsVisible) return;
+            if (ChkShowOverlay == null || ChkShowOverlay.IsChecked != true) return;
+            var dip = GetScreenDipBounds(CurrentScreen);
+            if (Math.Abs(_overlay.Left - dip.X) > 2 || Math.Abs(_overlay.Top - dip.Y) > 2 ||
+                Math.Abs(_overlay.Width - dip.Width) > 2 || Math.Abs(_overlay.Height - dip.Height) > 2)
+            {
+                _overlay.SetupBounds(dip.X, dip.Y, dip.Width, dip.Height);
+                _overlay.Draw();
+            }
         }
 
         private string DisplayName(CrosshairConfig cfg)
@@ -450,14 +579,14 @@ namespace StsCrosshair
                 _overlay.PositionDragged += Overlay_OnPositionDragged;
             }
 
-            var scr = CurrentScreen;
-            bool boundsMatch = Math.Abs(_overlay.Left - scr.Bounds.Left) < 0.5 &&
-                               Math.Abs(_overlay.Top - scr.Bounds.Top) < 0.5 &&
-                               Math.Abs(_overlay.Width - scr.Bounds.Width) < 0.5 &&
-                               Math.Abs(_overlay.Height - scr.Bounds.Height) < 0.5;
+            var dip = GetScreenDipBounds(CurrentScreen);
+            bool boundsMatch = Math.Abs(_overlay.Left - dip.X) < 2 &&
+                               Math.Abs(_overlay.Top - dip.Y) < 2 &&
+                               Math.Abs(_overlay.Width - dip.Width) < 2 &&
+                               Math.Abs(_overlay.Height - dip.Height) < 2;
             if (forceSetup || !boundsMatch)
             {
-                _overlay.SetupBounds(scr.Bounds.Left, scr.Bounds.Top, scr.Bounds.Width, scr.Bounds.Height);
+                _overlay.SetupBounds(dip.X, dip.Y, dip.Width, dip.Height);
             }
 
             if (!_overlay.IsVisible) _overlay.Show();
@@ -1630,6 +1759,13 @@ namespace StsCrosshair
         {
             try
             {
+                // Resolution/mode switches: refresh screens + overlay bounds,
+                // otherwise keep the overlay glued to the full screen.
+                if (!RefreshScreens())
+                {
+                    EnsureOverlayBounds();
+                }
+
                 IntPtr fg = GetForegroundWindow();
                 if (fg == IntPtr.Zero) return;
                 uint pid;
