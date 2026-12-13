@@ -1532,6 +1532,8 @@ namespace StsCrosshair
                 using (var client = new HttpClient(handler))
                 {
                     client.Timeout = TimeSpan.FromMinutes(5);
+                    // GitHub API rejects requests without a User-Agent (403).
+                    client.DefaultRequestHeaders.UserAgent.ParseAdd("STS-Crosshair");
                     if (!string.IsNullOrEmpty(UpdateToken))
                     {
                         client.DefaultRequestHeaders.Authorization =
