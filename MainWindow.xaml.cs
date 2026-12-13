@@ -1509,7 +1509,7 @@ namespace StsCrosshair
                 // GitHub sanitizes spaces in asset names ("STS Crosshair.exe" -> "STS.Crosshair.exe"),
                 // so compare with spaces/dots removed.
                 var exeAsset = assets.FirstOrDefault(a =>
-                    string.Equals(a.Name.Replace(" ", "").Replace(".", ""), "STSCrosshair.exe", StringComparison.OrdinalIgnoreCase));
+                    string.Equals(a.Name.Replace(" ", "").Replace(".", ""), "STSCrosshairexe", StringComparison.OrdinalIgnoreCase));
                 var setupAsset = assets.FirstOrDefault(a =>
                     a.Name.StartsWith("STS-Crosshair-Setup", StringComparison.OrdinalIgnoreCase));
                 var asset = exeAsset ?? setupAsset;

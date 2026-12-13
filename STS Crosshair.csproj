@@ -10,7 +10,7 @@
     <AssemblyName>STS Crosshair</AssemblyName>
     <RootNamespace>StsCrosshair</RootNamespace>
     <PlatformTarget>x64</PlatformTarget>
-    <Version>1.2.9</Version>
+    <Version>1.2.10</Version>
     <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
   </PropertyGroup>
 
