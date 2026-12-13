@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using System.Linq;
+
 namespace StsCrosshair.Models
 {
     /// <summary>One crosshair definition: style + color + screen position.</summary>
@@ -48,6 +51,11 @@ namespace StsCrosshair.Models
         public bool DotSquare { get; set; }
         public string OutlineColorMode { get; set; } = "Auto"; // Auto | Black | White
 
+        // Freehand drawn crosshair
+        public bool DrawMode { get; set; }
+        public double DrawSize { get; set; } = 80;
+        public List<DrawStroke> DrawStrokes { get; set; } = new List<DrawStroke>();
+
         // Image crosshair (file name inside %AppData%\STS Crosshair\images\)
         public bool UseImage { get; set; }
         public string ImageFile { get; set; }
@@ -62,7 +70,18 @@ namespace StsCrosshair.Models
 
         public CrosshairConfig Clone()
         {
-            return (CrosshairConfig)MemberwiseClone();
+            var clone = (CrosshairConfig)MemberwiseClone();
+            if (DrawStrokes != null)
+            {
+                clone.DrawStrokes = DrawStrokes.Select(s => new DrawStroke
+                {
+                    Thickness = s.Thickness,
+                    Points = s.Points != null
+                        ? s.Points.Select(p => new DrawPoint { X = p.X, Y = p.Y }).ToList()
+                        : new List<DrawPoint>()
+                }).ToList();
+            }
+            return clone;
         }
     }
 }

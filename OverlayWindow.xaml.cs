@@ -30,6 +30,7 @@ namespace StsCrosshair
 
         public CrosshairConfig Config { get; private set; }
         public bool Locked { get; private set; } = true;
+        public double GlobalOpacity { get; set; } = 1.0;
 
         private bool _dragging;
 
@@ -67,7 +68,7 @@ namespace StsCrosshair
             if (w <= 0 || h <= 0) return;
             double cx = Config.RatioX * w;
             double cy = Config.RatioY * h;
-            CrosshairRenderer.Draw(RootCanvas, cx, cy, Config, 1.0);
+            CrosshairRenderer.Draw(RootCanvas, cx, cy, Config, 1.0, GlobalOpacity);
         }
 
         private void UpdateExtendedStyle()

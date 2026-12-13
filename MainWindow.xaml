@@ -45,7 +45,7 @@
     </Window.Resources>
 
     <Grid>
-        <!-- Animated black & white background: drifting glow blobs + rising crosses -->
+        <!-- Animated background: drifting cyan-tinted glow blobs + rising crosses -->
         <Canvas x:Name="BgCanvas" IsHitTestVisible="False" ClipToBounds="True">
             <Canvas.Triggers>
                 <EventTrigger RoutedEvent="FrameworkElement.Loaded">
@@ -90,9 +90,9 @@
             <Ellipse x:Name="GlowBlob1" Width="560" Height="560" Canvas.Left="-180" Canvas.Top="-200">
                 <Ellipse.Fill>
                     <RadialGradientBrush>
-                        <GradientStop Color="#2EFFFFFF" Offset="0"/>
-                        <GradientStop Color="#17FFFFFF" Offset="0.55"/>
-                        <GradientStop Color="#00FFFFFF" Offset="1"/>
+                        <GradientStop Color="#2622D3EE" Offset="0"/>
+                        <GradientStop Color="#1422D3EE" Offset="0.55"/>
+                        <GradientStop Color="#0022D3EE" Offset="1"/>
                     </RadialGradientBrush>
                 </Ellipse.Fill>
                 <Ellipse.Effect>
@@ -102,9 +102,9 @@
             <Ellipse x:Name="GlowBlob2" Width="460" Height="460" Canvas.Left="850" Canvas.Top="430">
                 <Ellipse.Fill>
                     <RadialGradientBrush>
-                        <GradientStop Color="#26FFFFFF" Offset="0"/>
-                        <GradientStop Color="#14FFFFFF" Offset="0.55"/>
-                        <GradientStop Color="#00FFFFFF" Offset="1"/>
+                        <GradientStop Color="#1F22D3EE" Offset="0"/>
+                        <GradientStop Color="#1022D3EE" Offset="0.55"/>
+                        <GradientStop Color="#0022D3EE" Offset="1"/>
                     </RadialGradientBrush>
                 </Ellipse.Fill>
                 <Ellipse.Effect>
@@ -122,15 +122,17 @@
         <Grid Margin="20,14,20,14">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="1"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 
-            <!-- Title row + language -->
+            <!-- ===== Header bar ===== -->
             <Grid>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="STS CROSSHAIR" FontFamily="{StaticResource DisplayFont}" FontSize="26" FontWeight="SemiBold" VerticalAlignment="Center">
                         <TextBlock.Effect>
-                            <DropShadowEffect Color="White" BlurRadius="16" ShadowDepth="0" Opacity="0.5"/>
+                            <DropShadowEffect Color="#22D3EE" BlurRadius="16" ShadowDepth="0" Opacity="0.5"/>
                         </TextBlock.Effect>
                         <TextBlock.Triggers>
                             <EventTrigger RoutedEvent="FrameworkElement.Loaded">
@@ -144,160 +146,234 @@
                             </EventTrigger>
                         </TextBlock.Triggers>
                     </TextBlock>
-                    <TextBlock Text="made by st.qr" FontSize="14" FontStyle="Italic" Foreground="#9A9AA2"
+                    <TextBlock Text="made by st.qr" FontSize="14" FontStyle="Italic" Foreground="#67E8F9"
                                Margin="12,0,0,4" VerticalAlignment="Bottom"/>
                 </StackPanel>
-                <ComboBox x:Name="LanguageCombo" Width="132" Height="32" HorizontalAlignment="Right" SelectionChanged="LanguageCombo_SelectionChanged">
-                    <ComboBoxItem Content="English"/>
-                    <ComboBoxItem Content="Русский"/>
-                    <ComboBoxItem Content="Deutsch"/>
-                </ComboBox>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Button x:Name="BtnCheckUpdatesNow" Tag="check_updates" Content="Check for updates" Style="{StaticResource PrimaryButton}" Width="175" Height="36" Margin="0,0,14,0" Click="BtnCheckNow_Click"/>
+                    <TextBlock x:Name="TxtVersion" Foreground="#8E8E93" FontFamily="Consolas" FontSize="13"
+                               VerticalAlignment="Center" Margin="0,0,14,0" Text="v1.2.17"/>
+                    <ComboBox x:Name="LanguageCombo" Width="150" Height="36" SelectionChanged="LanguageCombo_SelectionChanged">
+                        <ComboBoxItem Content="English"/>
+                        <ComboBoxItem Content="Русский"/>
+                        <ComboBoxItem Content="Deutsch"/>
+                    </ComboBox>
+                </StackPanel>
             </Grid>
 
-            <!-- Two scrolling columns -->
-            <Grid Grid.Row="1" Margin="0,12,0,0">
+            <!-- ===== Category tabs ===== -->
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,0">
+                <Button x:Name="TabPreview" Tag="preview_label" Content="Preview" Style="{StaticResource CategoryTab}" Click="CategoryTab_Click"/>
+                <Button x:Name="TabBuilder" Tag="tab_builder" Content="Builder" Style="{StaticResource CategoryTab}" Margin="6,0,0,0" Click="CategoryTab_Click"/>
+                <Button x:Name="TabPresets" Tag="sec_presets" Content="Presets" Style="{StaticResource CategoryTab}" Margin="6,0,0,0" Click="CategoryTab_Click"/>
+                <Button x:Name="TabSettings" Tag="tab_settings" Content="Settings" Style="{StaticResource CategoryTab}" Margin="6,0,0,0" Click="CategoryTab_Click"/>
+            </StackPanel>
+
+            <Border Grid.Row="2" Background="#1E1E24" Margin="0,8,0,0"/>
+
+            <!-- ===== Main dashboard ===== -->
+            <Grid Grid.Row="3" Margin="0,12,0,0">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="16"/>
-                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="1.15*"/>
+                    <ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="1.3*"/>
+                    <ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="1*"/>
                 </Grid.ColumnDefinitions>
 
-                <!-- ===== Left column: preview + crosshair settings ===== -->
-                <ScrollViewer x:Name="LeftScroll" Grid.Column="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel Margin="0,0,8,0">
+                <!-- Column 1: preview + color -->
+                <ScrollViewer x:Name="PreviewScroll" Grid.Column="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="0,0,4,0">
 
-                        <Border Style="{StaticResource Card}" Margin="0,0,0,0">
+                        <Border x:Name="PreviewCard" Style="{StaticResource Card}" Margin="0,0,0,0">
                             <StackPanel>
-                                <Grid Margin="0,0,0,10">
-                                    <TextBlock Tag="preview_label" Text="Preview" Style="{StaticResource SectionHeader}" VerticalAlignment="Center" Margin="0,0,0,0"/>
-                                    <Button x:Name="BtnPreviewScene" Content="Dark scene" Style="{StaticResource SceneButton}" MinWidth="220" HorizontalAlignment="Right" Click="BtnPreviewScene_Click"/>
-                                </Grid>
-                        <Border x:Name="PreviewBorder" Height="250" CornerRadius="16" BorderBrush="#26262B" BorderThickness="1" ClipToBounds="True">
-                            <Border.Background>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                    <GradientStop Color="#2B3038" Offset="0"/>
-                                    <GradientStop Color="#14171C" Offset="0.55"/>
-                                    <GradientStop Color="#08090B" Offset="1"/>
-                                </LinearGradientBrush>
-                            </Border.Background>
-                            <Border.Effect>
-                                <DropShadowEffect Color="White" BlurRadius="18" ShadowDepth="0" Opacity="0.16"/>
-                            </Border.Effect>
-                            <Grid ClipToBounds="True">
-                                <!-- Switchable preview scenes (all black & white) -->
-                                <Canvas x:Name="SceneDarkCanvas">
-                                    <Ellipse Canvas.Left="46" Canvas.Top="22" Width="92" Height="92" Fill="#FFFFFF" Opacity="0.07"/>
-                                    <Rectangle Canvas.Left="412" Canvas.Top="54" Width="92" Height="186" Fill="#000000" Opacity="0.35"/>
-                                    <Rectangle Canvas.Left="520" Canvas.Top="96" Width="66" Height="144" Fill="#000000" Opacity="0.25"/>
-                                    <Rectangle Canvas.Left="0" Canvas.Top="172" Width="760" Height="60" Fill="#000000" Opacity="0.5"/>
-                                </Canvas>
-                                <Canvas x:Name="SceneBrightCanvas" Visibility="Collapsed">
-                                    <Ellipse Canvas.Left="70" Canvas.Top="25" Width="80" Height="80" Fill="#3A3A3A" Opacity="0.5"/>
-                                    <Rectangle Canvas.Left="430" Canvas.Top="70" Width="90" Height="160" Fill="#2E2E33" Opacity="0.75"/>
-                                    <Rectangle Canvas.Left="540" Canvas.Top="105" Width="66" Height="125" Fill="#2E2E33" Opacity="0.65"/>
-                                    <Rectangle Canvas.Left="0" Canvas.Top="175" Width="760" Height="55" Fill="#2E2E33" Opacity="0.55"/>
-                                </Canvas>
-                                <Canvas x:Name="SceneRangeCanvas" Visibility="Collapsed">
-                                    <Line X1="380" Y1="0" X2="380" Y2="250" Stroke="#B4B4BA" StrokeThickness="1" StrokeDashArray="4,4"/>
-                                    <Line X1="0" Y1="125" X2="760" Y2="125" Stroke="#B4B4BA" StrokeThickness="1" StrokeDashArray="4,4"/>
-                                    <Ellipse Canvas.Left="295" Canvas.Top="40" Width="170" Height="170" Fill="#FFFFFF" Opacity="0.35" Stroke="#141416" StrokeThickness="3"/>
-                                    <Ellipse Canvas.Left="322" Canvas.Top="67" Width="116" Height="116" Fill="#141416" Stroke="#141416" StrokeThickness="2"/>
-                                    <Ellipse Canvas.Left="345" Canvas.Top="90" Width="70" Height="70" Fill="#FFFFFF" Opacity="0.85"/>
-                                    <Ellipse Canvas.Left="372" Canvas.Top="117" Width="16" Height="16" Fill="#141416"/>
-                                </Canvas>
-                                <Canvas x:Name="SceneCityCanvas" Visibility="Collapsed">
-                                    <Ellipse Canvas.Left="90" Canvas.Top="28" Width="54" Height="54" Fill="#E8E8EC" Opacity="0.9"/>
-                                    <Rectangle Canvas.Left="30" Canvas.Top="90" Width="70" Height="140" Fill="#17171A" Opacity="0.85"/>
-                                    <Rectangle Canvas.Left="115" Canvas.Top="60" Width="55" Height="170" Fill="#17171A" Opacity="0.8"/>
-                                    <Rectangle Canvas.Left="185" Canvas.Top="105" Width="80" Height="125" Fill="#17171A" Opacity="0.85"/>
-                                    <Rectangle Canvas.Left="430" Canvas.Top="75" Width="75" Height="155" Fill="#17171A" Opacity="0.85"/>
-                                    <Rectangle Canvas.Left="520" Canvas.Top="110" Width="60" Height="120" Fill="#17171A" Opacity="0.8"/>
-                                    <Rectangle Canvas.Left="600" Canvas.Top="85" Width="90" Height="145" Fill="#17171A" Opacity="0.85"/>
-                                    <Rectangle Canvas.Left="140" Canvas.Top="90" Width="12" Height="16" Fill="#D8D8DE" Opacity="0.8"/>
-                                    <Rectangle Canvas.Left="140" Canvas.Top="130" Width="12" Height="16" Fill="#D8D8DE" Opacity="0.6"/>
-                                    <Rectangle Canvas.Left="455" Canvas.Top="105" Width="12" Height="16" Fill="#D8D8DE" Opacity="0.8"/>
-                                    <Rectangle Canvas.Left="625" Canvas.Top="120" Width="12" Height="16" Fill="#D8D8DE" Opacity="0.7"/>
-                                    <Rectangle Canvas.Left="0" Canvas.Top="205" Width="760" Height="25" Fill="#0D0D10"/>
-                                </Canvas>
-                                <Canvas x:Name="SceneForestCanvas" Visibility="Collapsed">
-                                    <Ellipse Canvas.Left="-100" Canvas.Top="150" Width="420" Height="160" Fill="#55555C" Opacity="0.8"/>
-                                    <Ellipse Canvas.Left="380" Canvas.Top="160" Width="520" Height="150" Fill="#3F3F46" Opacity="0.8"/>
-                                    <Rectangle Canvas.Left="132" Canvas.Top="120" Width="10" Height="90" Fill="#26262B"/>
-                                    <Ellipse Canvas.Left="95" Canvas.Top="55" Width="80" Height="80" Fill="#33333A"/>
-                                    <Ellipse Canvas.Left="122" Canvas.Top="38" Width="68" Height="68" Fill="#3A3A41"/>
-                                    <Polygon Points="560,195 588,118 616,195" Fill="#2E2E34"/>
-                                    <Rectangle Canvas.Left="583" Canvas.Top="195" Width="10" Height="22" Fill="#26262B"/>
-                                    <Polygon Points="640,200 660,145 680,200" Fill="#33333A"/>
-                                    <Rectangle Canvas.Left="0" Canvas.Top="195" Width="760" Height="35" Fill="#2A2A30"/>
-                                </Canvas>
-                                <Canvas x:Name="SceneArenaCanvas" Visibility="Collapsed">
-                                    <Rectangle Canvas.Left="250" Canvas.Top="35" Width="260" Height="130" Fill="#0FFFFFFF" Stroke="#3A3A42" StrokeThickness="2"/>
-                                    <Ellipse Canvas.Left="362" Canvas.Top="82" Width="36" Height="36" Fill="Transparent" Stroke="#55555E" StrokeThickness="2"/>
-                                    <Line X1="380" Y1="165" X2="80" Y2="230" Stroke="#34343C" StrokeThickness="1.5"/>
-                                    <Line X1="380" Y1="165" X2="240" Y2="230" Stroke="#34343C" StrokeThickness="1.5"/>
-                                    <Line X1="380" Y1="165" X2="380" Y2="230" Stroke="#34343C" StrokeThickness="1.5"/>
-                                    <Line X1="380" Y1="165" X2="520" Y2="230" Stroke="#34343C" StrokeThickness="1.5"/>
-                                    <Line X1="380" Y1="165" X2="680" Y2="230" Stroke="#34343C" StrokeThickness="1.5"/>
-                                    <Line X1="210" Y1="185" X2="550" Y2="185" Stroke="#34343C" StrokeThickness="1.5"/>
-                                    <Line X1="120" Y1="205" X2="640" Y2="205" Stroke="#34343C" StrokeThickness="1.5"/>
-                                    <Line X1="250" Y1="35" X2="120" Y2="0" Stroke="#34343C" StrokeThickness="1.5"/>
-                                    <Line X1="510" Y1="35" X2="640" Y2="0" Stroke="#34343C" StrokeThickness="1.5"/>
-                                </Canvas>
-                                <Canvas x:Name="SceneDayZCanvas" Visibility="Collapsed">
-                                    <Polygon Points="0,120 90,78 170,105 250,70 330,98 420,66 500,96 590,74 680,100 760,82 760,230 0,230" Fill="#7A7E85" Opacity="0.8"/>
-                                    <Polygon Points="0,152 140,122 300,144 460,120 620,142 760,128 760,230 0,230" Fill="#565A61" Opacity="0.85"/>
-                                    <Ellipse Canvas.Left="60" Canvas.Top="138" Width="520" Height="26" Fill="#FFFFFF" Opacity="0.12"/>
-                                    <Polygon Points="95,205 95,120 125,105 155,118 185,100 200,205" Fill="#23252A" Opacity="0.92"/>
-                                    <Rectangle Canvas.Left="118" Canvas.Top="140" Width="16" Height="22" Fill="#B9BCC0" Opacity="0.55"/>
-                                    <Rectangle Canvas.Left="158" Canvas.Top="150" Width="14" Height="20" Fill="#B9BCC0" Opacity="0.4"/>
-                                    <Rectangle Canvas.Left="560" Canvas.Top="95" Width="34" Height="115" Fill="#23252A" Opacity="0.92"/>
-                                    <Polygon Points="552,96 577,58 602,96" Fill="#1B1D21"/>
-                                    <Rectangle Canvas.Left="571" Canvas.Top="118" Width="12" Height="24" Fill="#B9BCC0" Opacity="0.5"/>
-                                    <Rectangle Canvas.Left="298" Canvas.Top="118" Width="6" Height="92" Fill="#1E2024"/>
-                                    <Rectangle Canvas.Left="284" Canvas.Top="126" Width="34" Height="5" Fill="#1E2024"/>
-                                    <Rectangle Canvas.Left="698" Canvas.Top="128" Width="6" Height="82" Fill="#1E2024"/>
-                                    <Rectangle Canvas.Left="684" Canvas.Top="136" Width="34" Height="5" Fill="#1E2024"/>
-                                    <Polyline Points="301,128 400,146 500,148 598,140 701,130" Stroke="#1E2024" StrokeThickness="1.5" Fill="Transparent"/>
-                                    <Polygon Points="238,208 262,152 286,208" Fill="#2E3136"/>
-                                    <Polygon Points="330,210 352,158 374,210" Fill="#2E3136"/>
-                                    <Polygon Points="430,208 456,150 482,208" Fill="#2E3136"/>
-                                    <Polygon Points="640,210 662,160 684,210" Fill="#2E3136"/>
-                                    <Polygon Points="40,210 60,162 80,210" Fill="#2E3136"/>
-                                    <Rectangle Canvas.Left="0" Canvas.Top="198" Width="760" Height="32" Fill="#232529"/>
-                                    <Ellipse Canvas.Left="296" Canvas.Top="148" Width="13" Height="13" Fill="#141519"/>
-                                    <Rectangle Canvas.Left="299" Canvas.Top="161" Width="8" Height="24" Fill="#141519"/>
-                                    <Rectangle Canvas.Left="288" Canvas.Top="164" Width="7" Height="16" Fill="#141519"/>
-                                    <Polygon Points="300,184 312,184 314,208 308,208 305,194 302,208 297,208" Fill="#141519"/>
-                                    <Ellipse Canvas.Left="180" Canvas.Top="186" Width="560" Height="24" Fill="#FFFFFF" Opacity="0.1"/>
-                                </Canvas>
-                                <Canvas x:Name="SceneBlankBlackCanvas" Visibility="Collapsed"/>
-                                <Canvas x:Name="SceneBlankWhiteCanvas" Visibility="Collapsed"/>
-                                <Viewport3D x:Name="SceneViewport3D" Visibility="Collapsed">
-                                    <Viewport3D.Camera>
-                                        <PerspectiveCamera x:Name="SceneCamera" Position="0,1.6,6" LookDirection="0,-0.06,-1"
-                                                         UpDirection="0,1,0" FieldOfView="75"
-                                                         NearPlaneDistance="0.1" FarPlaneDistance="120"/>
-                                    </Viewport3D.Camera>
-                                    <ModelVisual3D x:Name="SceneModelVisual"/>
-                                </Viewport3D>
-                                <Canvas x:Name="PreviewCanvas" ClipToBounds="True" SizeChanged="PreviewCanvas_SizeChanged"/>
-                            </Grid>
-                        </Border>
+                                <TextBlock Tag="preview_label" Text="Preview" Style="{StaticResource SectionHeader}" Margin="0,0,0,10"/>
+                                <Border x:Name="PreviewBorder" Height="250" CornerRadius="16" BorderBrush="#26262B" BorderThickness="1" ClipToBounds="True">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                            <GradientStop Color="#2B3038" Offset="0"/>
+                                            <GradientStop Color="#14171C" Offset="0.55"/>
+                                            <GradientStop Color="#08090B" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                    <Border.Effect>
+                                        <DropShadowEffect Color="#22D3EE" BlurRadius="18" ShadowDepth="0" Opacity="0.18"/>
+                                    </Border.Effect>
+                                    <Grid ClipToBounds="True">
+                                        <!-- Switchable preview scenes (all black & white) -->
+                                        <Canvas x:Name="SceneDarkCanvas">
+                                            <Ellipse Canvas.Left="46" Canvas.Top="22" Width="92" Height="92" Fill="#FFFFFF" Opacity="0.07"/>
+                                            <Rectangle Canvas.Left="412" Canvas.Top="54" Width="92" Height="186" Fill="#000000" Opacity="0.35"/>
+                                            <Rectangle Canvas.Left="520" Canvas.Top="96" Width="66" Height="144" Fill="#000000" Opacity="0.25"/>
+                                            <Rectangle Canvas.Left="0" Canvas.Top="172" Width="760" Height="60" Fill="#000000" Opacity="0.5"/>
+                                        </Canvas>
+                                        <Canvas x:Name="SceneBrightCanvas" Visibility="Collapsed">
+                                            <Ellipse Canvas.Left="70" Canvas.Top="25" Width="80" Height="80" Fill="#3A3A3A" Opacity="0.5"/>
+                                            <Rectangle Canvas.Left="430" Canvas.Top="70" Width="90" Height="160" Fill="#2E2E33" Opacity="0.75"/>
+                                            <Rectangle Canvas.Left="540" Canvas.Top="105" Width="66" Height="125" Fill="#2E2E33" Opacity="0.65"/>
+                                            <Rectangle Canvas.Left="0" Canvas.Top="175" Width="760" Height="55" Fill="#2E2E33" Opacity="0.55"/>
+                                        </Canvas>
+                                        <Canvas x:Name="SceneRangeCanvas" Visibility="Collapsed">
+                                            <Line X1="380" Y1="0" X2="380" Y2="250" Stroke="#B4B4BA" StrokeThickness="1" StrokeDashArray="4,4"/>
+                                            <Line X1="0" Y1="125" X2="760" Y2="125" Stroke="#B4B4BA" StrokeThickness="1" StrokeDashArray="4,4"/>
+                                            <Ellipse Canvas.Left="295" Canvas.Top="40" Width="170" Height="170" Fill="#FFFFFF" Opacity="0.35" Stroke="#141416" StrokeThickness="3"/>
+                                            <Ellipse Canvas.Left="322" Canvas.Top="67" Width="116" Height="116" Fill="#141416" Stroke="#141416" StrokeThickness="2"/>
+                                            <Ellipse Canvas.Left="345" Canvas.Top="90" Width="70" Height="70" Fill="#FFFFFF" Opacity="0.85"/>
+                                            <Ellipse Canvas.Left="372" Canvas.Top="117" Width="16" Height="16" Fill="#141416"/>
+                                        </Canvas>
+                                        <Canvas x:Name="SceneCityCanvas" Visibility="Collapsed">
+                                            <Ellipse Canvas.Left="90" Canvas.Top="28" Width="54" Height="54" Fill="#E8E8EC" Opacity="0.9"/>
+                                            <Rectangle Canvas.Left="30" Canvas.Top="90" Width="70" Height="140" Fill="#17171A" Opacity="0.85"/>
+                                            <Rectangle Canvas.Left="115" Canvas.Top="60" Width="55" Height="170" Fill="#17171A" Opacity="0.8"/>
+                                            <Rectangle Canvas.Left="185" Canvas.Top="105" Width="80" Height="125" Fill="#17171A" Opacity="0.85"/>
+                                            <Rectangle Canvas.Left="430" Canvas.Top="75" Width="75" Height="155" Fill="#17171A" Opacity="0.85"/>
+                                            <Rectangle Canvas.Left="520" Canvas.Top="110" Width="60" Height="120" Fill="#17171A" Opacity="0.8"/>
+                                            <Rectangle Canvas.Left="600" Canvas.Top="85" Width="90" Height="145" Fill="#17171A" Opacity="0.85"/>
+                                            <Rectangle Canvas.Left="140" Canvas.Top="90" Width="12" Height="16" Fill="#D8D8DE" Opacity="0.8"/>
+                                            <Rectangle Canvas.Left="140" Canvas.Top="130" Width="12" Height="16" Fill="#D8D8DE" Opacity="0.6"/>
+                                            <Rectangle Canvas.Left="455" Canvas.Top="105" Width="12" Height="16" Fill="#D8D8DE" Opacity="0.8"/>
+                                            <Rectangle Canvas.Left="625" Canvas.Top="120" Width="12" Height="16" Fill="#D8D8DE" Opacity="0.7"/>
+                                            <Rectangle Canvas.Left="0" Canvas.Top="205" Width="760" Height="25" Fill="#0D0D10"/>
+                                        </Canvas>
+                                        <Canvas x:Name="SceneForestCanvas" Visibility="Collapsed">
+                                            <Ellipse Canvas.Left="-100" Canvas.Top="150" Width="420" Height="160" Fill="#55555C" Opacity="0.8"/>
+                                            <Ellipse Canvas.Left="380" Canvas.Top="160" Width="520" Height="150" Fill="#3F3F46" Opacity="0.8"/>
+                                            <Rectangle Canvas.Left="132" Canvas.Top="120" Width="10" Height="90" Fill="#26262B"/>
+                                            <Ellipse Canvas.Left="95" Canvas.Top="55" Width="80" Height="80" Fill="#33333A"/>
+                                            <Ellipse Canvas.Left="122" Canvas.Top="38" Width="68" Height="68" Fill="#3A3A41"/>
+                                            <Polygon Points="560,195 588,118 616,195" Fill="#2E2E34"/>
+                                            <Rectangle Canvas.Left="583" Canvas.Top="195" Width="10" Height="22" Fill="#26262B"/>
+                                            <Polygon Points="640,200 660,145 680,200" Fill="#33333A"/>
+                                            <Rectangle Canvas.Left="0" Canvas.Top="195" Width="760" Height="35" Fill="#2A2A30"/>
+                                        </Canvas>
+                                        <Canvas x:Name="SceneArenaCanvas" Visibility="Collapsed">
+                                            <Rectangle Canvas.Left="250" Canvas.Top="35" Width="260" Height="130" Fill="#0FFFFFFF" Stroke="#3A3A42" StrokeThickness="2"/>
+                                            <Ellipse Canvas.Left="362" Canvas.Top="82" Width="36" Height="36" Fill="Transparent" Stroke="#55555E" StrokeThickness="2"/>
+                                            <Line X1="380" Y1="165" X2="80" Y2="230" Stroke="#34343C" StrokeThickness="1.5"/>
+                                            <Line X1="380" Y1="165" X2="240" Y2="230" Stroke="#34343C" StrokeThickness="1.5"/>
+                                            <Line X1="380" Y1="165" X2="380" Y2="230" Stroke="#34343C" StrokeThickness="1.5"/>
+                                            <Line X1="380" Y1="165" X2="520" Y2="230" Stroke="#34343C" StrokeThickness="1.5"/>
+                                            <Line X1="380" Y1="165" X2="680" Y2="230" Stroke="#34343C" StrokeThickness="1.5"/>
+                                            <Line X1="210" Y1="185" X2="550" Y2="185" Stroke="#34343C" StrokeThickness="1.5"/>
+                                            <Line X1="120" Y1="205" X2="640" Y2="205" Stroke="#34343C" StrokeThickness="1.5"/>
+                                            <Line X1="250" Y1="35" X2="120" Y2="0" Stroke="#34343C" StrokeThickness="1.5"/>
+                                            <Line X1="510" Y1="35" X2="640" Y2="0" Stroke="#34343C" StrokeThickness="1.5"/>
+                                        </Canvas>
+                                        <Canvas x:Name="SceneDayZCanvas" Visibility="Collapsed">
+                                            <Polygon Points="0,120 90,78 170,105 250,70 330,98 420,66 500,96 590,74 680,100 760,82 760,230 0,230" Fill="#7A7E85" Opacity="0.8"/>
+                                            <Polygon Points="0,152 140,122 300,144 460,120 620,142 760,128 760,230 0,230" Fill="#565A61" Opacity="0.85"/>
+                                            <Ellipse Canvas.Left="60" Canvas.Top="138" Width="520" Height="26" Fill="#FFFFFF" Opacity="0.12"/>
+                                            <Polygon Points="95,205 95,120 125,105 155,118 185,100 200,205" Fill="#23252A" Opacity="0.92"/>
+                                            <Rectangle Canvas.Left="118" Canvas.Top="140" Width="16" Height="22" Fill="#B9BCC0" Opacity="0.55"/>
+                                            <Rectangle Canvas.Left="158" Canvas.Top="150" Width="14" Height="20" Fill="#B9BCC0" Opacity="0.4"/>
+                                            <Rectangle Canvas.Left="560" Canvas.Top="95" Width="34" Height="115" Fill="#23252A" Opacity="0.92"/>
+                                            <Polygon Points="552,96 577,58 602,96" Fill="#1B1D21"/>
+                                            <Rectangle Canvas.Left="571" Canvas.Top="118" Width="12" Height="24" Fill="#B9BCC0" Opacity="0.5"/>
+                                            <Rectangle Canvas.Left="298" Canvas.Top="118" Width="6" Height="92" Fill="#1E2024"/>
+                                            <Rectangle Canvas.Left="284" Canvas.Top="126" Width="34" Height="5" Fill="#1E2024"/>
+                                            <Rectangle Canvas.Left="698" Canvas.Top="128" Width="6" Height="82" Fill="#1E2024"/>
+                                            <Rectangle Canvas.Left="684" Canvas.Top="136" Width="34" Height="5" Fill="#1E2024"/>
+                                            <Polyline Points="301,128 400,146 500,148 598,140 701,130" Stroke="#1E2024" StrokeThickness="1.5" Fill="Transparent"/>
+                                            <Polygon Points="238,208 262,152 286,208" Fill="#2E3136"/>
+                                            <Polygon Points="330,210 352,158 374,210" Fill="#2E3136"/>
+                                            <Polygon Points="430,208 456,150 482,208" Fill="#2E3136"/>
+                                            <Polygon Points="640,210 662,160 684,210" Fill="#2E3136"/>
+                                            <Polygon Points="40,210 60,162 80,210" Fill="#2E3136"/>
+                                            <Rectangle Canvas.Left="0" Canvas.Top="198" Width="760" Height="32" Fill="#232529"/>
+                                            <Ellipse Canvas.Left="296" Canvas.Top="148" Width="13" Height="13" Fill="#141519"/>
+                                            <Rectangle Canvas.Left="299" Canvas.Top="161" Width="8" Height="24" Fill="#141519"/>
+                                            <Rectangle Canvas.Left="288" Canvas.Top="164" Width="7" Height="16" Fill="#141519"/>
+                                            <Polygon Points="300,184 312,184 314,208 308,208 305,194 302,208 297,208" Fill="#141519"/>
+                                            <Ellipse Canvas.Left="180" Canvas.Top="186" Width="560" Height="24" Fill="#FFFFFF" Opacity="0.1"/>
+                                        </Canvas>
+                                        <Canvas x:Name="SceneBlankBlackCanvas" Visibility="Collapsed"/>
+                                        <Canvas x:Name="SceneBlankWhiteCanvas" Visibility="Collapsed"/>
+                                        <Viewport3D x:Name="SceneViewport3D" Visibility="Collapsed">
+                                            <Viewport3D.Camera>
+                                                <PerspectiveCamera x:Name="SceneCamera" Position="0,1.6,6" LookDirection="0,-0.06,-1"
+                                                                 UpDirection="0,1,0" FieldOfView="75"
+                                                                 NearPlaneDistance="0.1" FarPlaneDistance="120"/>
+                                            </Viewport3D.Camera>
+                                            <ModelVisual3D x:Name="SceneModelVisual"/>
+                                        </Viewport3D>
+                                        <Canvas x:Name="PreviewCanvas" ClipToBounds="True" SizeChanged="PreviewCanvas_SizeChanged"/>
+                                    </Grid>
+                                </Border>
 
-                        <Grid Margin="0,12,0,0">
-                            <StackPanel Orientation="Horizontal">
-                                <Button x:Name="BtnToggleOverlay" Content="Hide overlay" Style="{StaticResource PrimaryButton}" Click="BtnToggleOverlay_Click"/>
-                                <Button x:Name="BtnCenterTop" Tag="center" Content="Center" Margin="8,0,0,0" Click="BtnCenterTop_Click"/>
-                                <Button x:Name="BtnPreviewZoom" Content="2×" Margin="8,0,0,0" Click="BtnPreviewZoom_Click"/>
-                            </StackPanel>
-                            <TextBlock x:Name="TxtHotkey" Text="Hotkey: Alt+F8" Foreground="#8E8E93"
-                                       HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                        </Grid>
-                        <TextBlock x:Name="LblStatus" Foreground="#8E8E93" Margin="0,6,0,0" Text="Overlay active"/>
+                                <Button x:Name="BtnPreviewScene" Content="Dark scene" Style="{StaticResource SceneButton}" HorizontalAlignment="Stretch" Margin="0,10,0,0" Click="BtnPreviewScene_Click"/>
+
+                                <Grid Margin="0,12,0,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button x:Name="BtnToggleOverlay" Content="Hide overlay" Style="{StaticResource PrimaryButton}" Click="BtnToggleOverlay_Click"/>
+                                        <Button x:Name="BtnCenterTop" Tag="center" Content="Center" Margin="8,0,0,0" Click="BtnCenterTop_Click"/>
+                                        <Button x:Name="BtnPreviewZoom" Content="2×" Margin="8,0,0,0" Click="BtnPreviewZoom_Click"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="TxtHotkey" Text="Hotkey: Alt+F8" Foreground="#8E8E93"
+                                               HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                </Grid>
+                                <TextBlock x:Name="LblStatus" Foreground="#8E8E93" Margin="0,6,0,0" Text="Overlay active"/>
                             </StackPanel>
                         </Border>
 
                         <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Tag="sec_color" Text="Color" Style="{StaticResource SectionHeader}"/>
+                                <WrapPanel x:Name="SwatchesPanel"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                    <Button x:Name="BtnCustomColor" Tag="custom_color" Content="Custom…" Click="BtnCustomColor_Click"/>
+                                    <TextBlock x:Name="TxtColorHex" FontFamily="Consolas" FontSize="14" Foreground="#FFFFFF"
+                                               VerticalAlignment="Center" Margin="12,0,0,0" Text="#FFFFFF"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border x:Name="OverlaySettingsCard" Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Tag="sec_overlay" Text="Overlay settings" Style="{StaticResource SectionHeader}"/>
+                                <StackPanel>
+                                    <CheckBox x:Name="ChkShowOverlay" Tag="show_overlay" Content="Show overlay" Margin="0,5" Grid.Column="0" Grid.Row="0"
+                                              Checked="ShowOverlayCheck_Changed" Unchecked="ShowOverlayCheck_Changed"/>
+                                    <CheckBox x:Name="ChkLock" Tag="lock_position" Content="Lock position (click-through)" Margin="0,5" Grid.Column="1" Grid.Row="0"
+                                              Checked="LockCheck_Changed" Unchecked="LockCheck_Changed"/>
+                                    <CheckBox x:Name="ChkStartWindows" Tag="start_with_windows" Content="Start with Windows" Margin="0,5" Grid.Column="0" Grid.Row="1"
+                                              Checked="StartWindowsCheck_Changed" Unchecked="StartWindowsCheck_Changed"/>
+                                    <CheckBox x:Name="ChkAnimations" Tag="animations" Content="Animated background" Margin="0,5" Grid.Column="1" Grid.Row="1"
+                                              Checked="AnimationsCheck_Changed" Unchecked="AnimationsCheck_Changed"/>
+                                    <CheckBox x:Name="ChkCheckUpdates" Tag="check_updates" Content="Check for updates" Margin="0,5" Grid.Column="0" Grid.Row="2"
+                                              Checked="CheckUpdatesCheck_Changed" Unchecked="CheckUpdatesCheck_Changed"/>
+                                    <CheckBox x:Name="ChkStartMinimized" Tag="start_minimized" Content="Start minimized" Margin="0,5" Grid.Column="1" Grid.Row="2"
+                                              Checked="StartMinimizedCheck_Changed" Unchecked="StartMinimizedCheck_Changed"/>
+                                </StackPanel>
+                                <Grid Margin="0,10,0,0">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/><ColumnDefinition Width="54"/></Grid.ColumnDefinitions>
+                                    <TextBlock Tag="overlay_opacity" Text="Overlay opacity" Style="{StaticResource FieldLabel}"/>
+                                    <Slider Grid.Column="1" x:Name="SldOverlayOpacity" Minimum="10" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="OverlayOpacitySlider_ValueChanged"/>
+                                    <TextBlock Grid.Column="2" x:Name="ValOverlayOpacity" Style="{StaticResource ValueLabel}" Text="100%"/>
+                                </Grid>
+                                <Grid Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="76"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <TextBlock Tag="hotkey_label" Text="Hotkey" Style="{StaticResource FieldLabel}"/>
+                                    <TextBlock Grid.Column="1" x:Name="TxtToggleHotkey" FontFamily="Consolas" FontSize="13" Foreground="#FFFFFF"
+                                               VerticalAlignment="Center" Margin="0,0,12,0" Text="Alt+F8"/>
+                                    <Button Grid.Column="2" x:Name="BtnBindHotkey" Tag="bind_hotkey" Content="Bind" Click="BtnBindHotkey_Click"/>
+                                </Grid>
+                                <TextBlock Tag="fav_hotkeys_hint" Style="{StaticResource HintText}" Margin="0,6,0,0"
+                                           Text="Preset hotkeys: Alt+1 to Alt+5 apply your first favourites."/>
+                                <TextBlock Tag="help_hint" Style="{StaticResource HintText}" Margin="0,4,0,0"
+                                           Text="Tip: use borderless fullscreen in games. Run STS as administrator for elevated games."/>
+                                <TextBlock Tag="tray_hint" Style="{StaticResource HintText}" Margin="0,4,0,0"
+                                           Text="Closing the window minimizes STS Crosshair to the tray. Right-click the tray icon to exit."/>
+                            </StackPanel>
+                        </Border>
+
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- Column 2: builder -->
+                <ScrollViewer x:Name="BuilderScroll" Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="4,0,4,0">
+
+                        <Border x:Name="PartsCard" Style="{StaticResource Card}" Margin="0,0,0,0">
                             <StackPanel>
                                 <TextBlock Tag="elements_label" Text="Crosshair parts" Style="{StaticResource SectionHeader}"/>
                                 <Grid>
@@ -330,58 +406,58 @@
                             <StackPanel>
                                 <TextBlock x:Name="TxtSecCrosshair" Tag="sec_crosshair" Text="Crosshair settings" Style="{StaticResource SectionHeader}"/>
                                 <TextBlock Tag="group_lines" Text="Lines" Style="{StaticResource SubHeader}"/>
-                            <StackPanel>
-                                        <Grid>
-                                            <Grid.ColumnDefinitions><ColumnDefinition Width="132"/><ColumnDefinition Width="*"/><ColumnDefinition Width="52"/></Grid.ColumnDefinitions>
-                                            <TextBlock Tag="line_length" Text="Line length" Style="{StaticResource FieldLabel}"/>
-                                            <Slider Grid.Column="1" x:Name="SldLineLength" Minimum="2" Maximum="40" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="ConfigSlider_ValueChanged"/>
-                                            <TextBlock Grid.Column="2" x:Name="ValLineLength" Style="{StaticResource ValueLabel}" Text="14"/>
-                                        </Grid>
-                                        <Grid>
-                                            <Grid.ColumnDefinitions><ColumnDefinition Width="132"/><ColumnDefinition Width="*"/><ColumnDefinition Width="52"/></Grid.ColumnDefinitions>
-                                            <TextBlock Tag="gap" Text="Gap" Style="{StaticResource FieldLabel}"/>
-                                            <Slider Grid.Column="1" x:Name="SldGap" Minimum="0" Maximum="30" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="ConfigSlider_ValueChanged"/>
-                                            <TextBlock Grid.Column="2" x:Name="ValGap" Style="{StaticResource ValueLabel}" Text="6"/>
-                                        </Grid>
-                                        <Grid>
-                                            <Grid.ColumnDefinitions><ColumnDefinition Width="132"/><ColumnDefinition Width="*"/><ColumnDefinition Width="52"/></Grid.ColumnDefinitions>
-                                            <TextBlock Tag="thickness" Text="Thickness" Style="{StaticResource FieldLabel}"/>
-                                            <Slider Grid.Column="1" x:Name="SldThickness" Minimum="1" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="ConfigSlider_ValueChanged"/>
-                                            <TextBlock Grid.Column="2" x:Name="ValThickness" Style="{StaticResource ValueLabel}" Text="2"/>
-                                        </Grid>
-                                        <TextBlock Tag="group_dot_circle" Text="Dot &amp; circle" Style="{StaticResource SubHeader}"/>
-                                        <Grid>
-                                            <Grid.ColumnDefinitions><ColumnDefinition Width="132"/><ColumnDefinition Width="*"/><ColumnDefinition Width="52"/></Grid.ColumnDefinitions>
-                                            <TextBlock Tag="dot_size" Text="Dot size" Style="{StaticResource FieldLabel}"/>
-                                            <Slider Grid.Column="1" x:Name="SldDotSize" Minimum="1" Maximum="12" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="ConfigSlider_ValueChanged"/>
-                                            <TextBlock Grid.Column="2" x:Name="ValDotSize" Style="{StaticResource ValueLabel}" Text="3"/>
-                                        </Grid>
-                                        <Grid>
-                                            <Grid.ColumnDefinitions><ColumnDefinition Width="132"/><ColumnDefinition Width="*"/><ColumnDefinition Width="52"/></Grid.ColumnDefinitions>
-                                            <TextBlock Tag="circle_radius" Text="Circle radius" Style="{StaticResource FieldLabel}"/>
-                                            <Slider Grid.Column="1" x:Name="SldCircleRadius" Minimum="4" Maximum="80" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="ConfigSlider_ValueChanged"/>
-                                            <TextBlock Grid.Column="2" x:Name="ValCircleRadius" Style="{StaticResource ValueLabel}" Text="18"/>
-                                        </Grid>
-                                        <Grid>
-                                            <Grid.ColumnDefinitions><ColumnDefinition Width="132"/><ColumnDefinition Width="*"/><ColumnDefinition Width="52"/></Grid.ColumnDefinitions>
-                                            <TextBlock Tag="circle_thickness" Text="Circle thickness" Style="{StaticResource FieldLabel}"/>
-                                            <Slider Grid.Column="1" x:Name="SldCircleThickness" Minimum="1" Maximum="8" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="ConfigSlider_ValueChanged"/>
-                                            <TextBlock Grid.Column="2" x:Name="ValCircleThickness" Style="{StaticResource ValueLabel}" Text="2"/>
-                                        </Grid>
-                                        <TextBlock Tag="group_appearance" Text="Appearance" Style="{StaticResource SubHeader}"/>
-                                        <Grid>
-                                            <Grid.ColumnDefinitions><ColumnDefinition Width="132"/><ColumnDefinition Width="*"/><ColumnDefinition Width="52"/></Grid.ColumnDefinitions>
-                                            <TextBlock Tag="opacity" Text="Opacity" Style="{StaticResource FieldLabel}"/>
-                                            <Slider Grid.Column="1" x:Name="SldOpacity" Minimum="10" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="ConfigSlider_ValueChanged"/>
-                                            <TextBlock Grid.Column="2" x:Name="ValOpacity" Style="{StaticResource ValueLabel}" Text="100%"/>
-                                        </Grid>
-                                        <Grid>
-                                            <Grid.ColumnDefinitions><ColumnDefinition Width="132"/><ColumnDefinition Width="*"/><ColumnDefinition Width="52"/></Grid.ColumnDefinitions>
-                                            <TextBlock Tag="outline_thickness" Text="Outline thickness" Style="{StaticResource FieldLabel}"/>
-                                            <Slider Grid.Column="1" x:Name="SldOutline" Minimum="0" Maximum="4" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="ConfigSlider_ValueChanged"/>
-                                            <TextBlock Grid.Column="2" x:Name="ValOutline" Style="{StaticResource ValueLabel}" Text="1"/>
-                                        </Grid>
-                            </StackPanel>
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/><ColumnDefinition Width="54"/></Grid.ColumnDefinitions>
+                                        <TextBlock Tag="line_length" Text="Line length" Style="{StaticResource FieldLabel}"/>
+                                        <Slider Grid.Column="1" x:Name="SldLineLength" Minimum="2" Maximum="40" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="ConfigSlider_ValueChanged"/>
+                                        <TextBlock Grid.Column="2" x:Name="ValLineLength" Style="{StaticResource ValueLabel}" Text="14"/>
+                                    </Grid>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/><ColumnDefinition Width="54"/></Grid.ColumnDefinitions>
+                                        <TextBlock Tag="gap" Text="Gap" Style="{StaticResource FieldLabel}"/>
+                                        <Slider Grid.Column="1" x:Name="SldGap" Minimum="0" Maximum="30" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="ConfigSlider_ValueChanged"/>
+                                        <TextBlock Grid.Column="2" x:Name="ValGap" Style="{StaticResource ValueLabel}" Text="6"/>
+                                    </Grid>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/><ColumnDefinition Width="54"/></Grid.ColumnDefinitions>
+                                        <TextBlock Tag="thickness" Text="Thickness" Style="{StaticResource FieldLabel}"/>
+                                        <Slider Grid.Column="1" x:Name="SldThickness" Minimum="1" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="ConfigSlider_ValueChanged"/>
+                                        <TextBlock Grid.Column="2" x:Name="ValThickness" Style="{StaticResource ValueLabel}" Text="2"/>
+                                    </Grid>
+                                    <TextBlock Tag="group_dot_circle" Text="Dot &amp; circle" Style="{StaticResource SubHeader}"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/><ColumnDefinition Width="54"/></Grid.ColumnDefinitions>
+                                        <TextBlock Tag="dot_size" Text="Dot size" Style="{StaticResource FieldLabel}"/>
+                                        <Slider Grid.Column="1" x:Name="SldDotSize" Minimum="1" Maximum="12" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="ConfigSlider_ValueChanged"/>
+                                        <TextBlock Grid.Column="2" x:Name="ValDotSize" Style="{StaticResource ValueLabel}" Text="3"/>
+                                    </Grid>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/><ColumnDefinition Width="54"/></Grid.ColumnDefinitions>
+                                        <TextBlock Tag="circle_radius" Text="Circle radius" Style="{StaticResource FieldLabel}"/>
+                                        <Slider Grid.Column="1" x:Name="SldCircleRadius" Minimum="4" Maximum="80" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="ConfigSlider_ValueChanged"/>
+                                        <TextBlock Grid.Column="2" x:Name="ValCircleRadius" Style="{StaticResource ValueLabel}" Text="18"/>
+                                    </Grid>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/><ColumnDefinition Width="54"/></Grid.ColumnDefinitions>
+                                        <TextBlock Tag="circle_thickness" Text="Circle thickness" Style="{StaticResource FieldLabel}"/>
+                                        <Slider Grid.Column="1" x:Name="SldCircleThickness" Minimum="1" Maximum="8" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="ConfigSlider_ValueChanged"/>
+                                        <TextBlock Grid.Column="2" x:Name="ValCircleThickness" Style="{StaticResource ValueLabel}" Text="2"/>
+                                    </Grid>
+                                    <TextBlock Tag="group_appearance" Text="Appearance" Style="{StaticResource SubHeader}"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/><ColumnDefinition Width="54"/></Grid.ColumnDefinitions>
+                                        <TextBlock Tag="opacity" Text="Opacity" Style="{StaticResource FieldLabel}"/>
+                                        <Slider Grid.Column="1" x:Name="SldOpacity" Minimum="10" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="ConfigSlider_ValueChanged"/>
+                                        <TextBlock Grid.Column="2" x:Name="ValOpacity" Style="{StaticResource ValueLabel}" Text="100%"/>
+                                    </Grid>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/><ColumnDefinition Width="54"/></Grid.ColumnDefinitions>
+                                        <TextBlock Tag="outline_thickness" Text="Outline thickness" Style="{StaticResource FieldLabel}"/>
+                                        <Slider Grid.Column="1" x:Name="SldOutline" Minimum="0" Maximum="4" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="ConfigSlider_ValueChanged"/>
+                                        <TextBlock Grid.Column="2" x:Name="ValOutline" Style="{StaticResource ValueLabel}" Text="1"/>
+                                    </Grid>
+                                </StackPanel>
                             </StackPanel>
                         </Border>
 
@@ -389,45 +465,45 @@
                             <StackPanel>
                                 <TextBlock Tag="advanced_label" Text="Advanced" Style="{StaticResource SectionHeader}"/>
                                 <Grid>
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="132"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                     <TextBlock Tag="side" Text="Side" Style="{StaticResource FieldLabel}"/>
                                     <ComboBox Grid.Column="1" x:Name="SideCombo" SelectionChanged="SideCombo_SelectionChanged"/>
                                 </Grid>
                                 <Grid>
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="132"/><ColumnDefinition Width="*"/><ColumnDefinition Width="52"/></Grid.ColumnDefinitions>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/><ColumnDefinition Width="54"/></Grid.ColumnDefinitions>
                                     <TextBlock Tag="line_length" Text="Line length" Style="{StaticResource FieldLabel}"/>
                                     <Slider Grid.Column="1" x:Name="SldSideLength" Minimum="2" Maximum="40" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="SideSlider_ValueChanged"/>
                                     <TextBlock Grid.Column="2" x:Name="ValSideLength" Style="{StaticResource ValueLabel}" Text="14"/>
                                 </Grid>
                                 <Grid>
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="132"/><ColumnDefinition Width="*"/><ColumnDefinition Width="52"/></Grid.ColumnDefinitions>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/><ColumnDefinition Width="54"/></Grid.ColumnDefinitions>
                                     <TextBlock Tag="gap" Text="Gap" Style="{StaticResource FieldLabel}"/>
                                     <Slider Grid.Column="1" x:Name="SldSideGap" Minimum="0" Maximum="30" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="SideSlider_ValueChanged"/>
                                     <TextBlock Grid.Column="2" x:Name="ValSideGap" Style="{StaticResource ValueLabel}" Text="6"/>
                                 </Grid>
                                 <Grid>
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="132"/><ColumnDefinition Width="*"/><ColumnDefinition Width="52"/></Grid.ColumnDefinitions>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/><ColumnDefinition Width="54"/></Grid.ColumnDefinitions>
                                     <TextBlock Tag="thickness" Text="Thickness" Style="{StaticResource FieldLabel}"/>
                                     <Slider Grid.Column="1" x:Name="SldSideThick" Minimum="1" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="SideSlider_ValueChanged"/>
                                     <TextBlock Grid.Column="2" x:Name="ValSideThick" Style="{StaticResource ValueLabel}" Text="2"/>
                                 </Grid>
                                 <Grid Margin="0,10,0,0">
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="132"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                     <TextBlock Tag="line_ends" Text="Line ends" Style="{StaticResource FieldLabel}"/>
                                     <ComboBox Grid.Column="1" x:Name="ComboLineEnds" SelectionChanged="StyleCombo_Changed"/>
                                 </Grid>
                                 <Grid Margin="0,8,0,0">
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="132"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                     <TextBlock Tag="dot_shape" Text="Dot shape" Style="{StaticResource FieldLabel}"/>
                                     <ComboBox Grid.Column="1" x:Name="ComboDotShape" SelectionChanged="StyleCombo_Changed"/>
                                 </Grid>
                                 <Grid Margin="0,8,0,0">
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="132"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                     <TextBlock Tag="outline_color" Text="Outline color" Style="{StaticResource FieldLabel}"/>
                                     <ComboBox Grid.Column="1" x:Name="ComboOutlineColor" SelectionChanged="StyleCombo_Changed"/>
                                 </Grid>
                                 <Grid Margin="0,10,0,0">
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="132"/><ColumnDefinition Width="*"/><ColumnDefinition Width="52"/></Grid.ColumnDefinitions>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/><ColumnDefinition Width="54"/></Grid.ColumnDefinitions>
                                     <TextBlock Tag="image_size" Text="Image size" Style="{StaticResource FieldLabel}"/>
                                     <Slider Grid.Column="1" x:Name="SldImageScale" Minimum="25" Maximum="300" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="ConfigSlider_ValueChanged"/>
                                     <TextBlock Grid.Column="2" x:Name="ValImageScale" Style="{StaticResource ValueLabel}" Text="100%"/>
@@ -447,132 +523,149 @@
                             </StackPanel>
                         </Border>
 
-                    </StackPanel>
-                </ScrollViewer>
-
-                <!-- ===== Right column: color, position, overlay, profiles, presets ===== -->
-                <ScrollViewer x:Name="RightScroll" Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel Margin="8,0,0,0">
-
-                        <Border Style="{StaticResource Card}" Margin="0,0,0,14">
-                            <StackPanel>
-                                <TextBlock Tag="sec_color" Text="Color" Style="{StaticResource SectionHeader}"/>
-                                <WrapPanel x:Name="SwatchesPanel"/>
-                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                                    <Button x:Name="BtnCustomColor" Tag="custom_color" Content="Custom…" Click="BtnCustomColor_Click"/>
-                                    <TextBlock x:Name="TxtColorHex" FontFamily="Consolas" FontSize="14" Foreground="#FFFFFF"
-                                               VerticalAlignment="Center" Margin="12,0,0,0" Text="#FFFFFF"/>
-                                </StackPanel>
-                            </StackPanel>
-                        </Border>
-
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
-                                <TextBlock Tag="sec_position" Text="Position" Style="{StaticResource SectionHeader}"/>
-                                <Grid>
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="58"/><ColumnDefinition Width="*"/><ColumnDefinition Width="52"/></Grid.ColumnDefinitions>
-                                    <TextBlock Tag="pos_x" Text="X" Style="{StaticResource FieldLabel}"/>
-                                    <Slider Grid.Column="1" x:Name="SldPosX" Minimum="0" Maximum="1920" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="PositionSlider_ValueChanged"/>
-                                    <TextBlock Grid.Column="2" x:Name="ValPosX" Style="{StaticResource ValueLabel}" Text="960"/>
-                                </Grid>
-                                <Grid>
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="58"/><ColumnDefinition Width="*"/><ColumnDefinition Width="52"/></Grid.ColumnDefinitions>
-                                    <TextBlock Tag="pos_y" Text="Y" Style="{StaticResource FieldLabel}"/>
-                                    <Slider Grid.Column="1" x:Name="SldPosY" Minimum="0" Maximum="1080" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="PositionSlider_ValueChanged"/>
-                                    <TextBlock Grid.Column="2" x:Name="ValPosY" Style="{StaticResource ValueLabel}" Text="540"/>
+                                <TextBlock Tag="draw_label" Text="Draw your own" Style="{StaticResource SectionHeader}"/>
+                                <CheckBox x:Name="ChkDrawMode" Tag="draw_mode" Content="Draw mode" Margin="0,5"
+                                          Checked="DrawModeCheck_Changed" Unchecked="DrawModeCheck_Changed"/>
+                                <Border x:Name="DrawPadBorder" BorderBrush="#3A3A42" BorderThickness="1" CornerRadius="10" Background="#101014" Margin="0,10,0,0" Visibility="Collapsed">
+                                    <Canvas x:Name="DrawPadCanvas" Height="180" ClipToBounds="True" Background="Transparent"/>
+                                </Border>
+                                <Grid Margin="0,10,0,0">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/><ColumnDefinition Width="54"/></Grid.ColumnDefinitions>
+                                    <TextBlock Tag="draw_thickness" Text="Brush size" Style="{StaticResource FieldLabel}"/>
+                                    <Slider Grid.Column="1" x:Name="SldDrawThickness" Minimum="1" Maximum="16" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="DrawThickSlider_ValueChanged"/>
+                                    <TextBlock Grid.Column="2" x:Name="ValDrawThickness" Style="{StaticResource ValueLabel}" Text="4"/>
                                 </Grid>
                                 <Grid Margin="0,6,0,0">
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="62"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                    <TextBlock Tag="monitor" Text="Monitor" Style="{StaticResource FieldLabel}"/>
-                                    <ComboBox Grid.Column="1" x:Name="MonitorCombo" SelectionChanged="MonitorCombo_SelectionChanged"/>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/><ColumnDefinition Width="54"/></Grid.ColumnDefinitions>
+                                    <TextBlock Tag="draw_size" Text="Draw size" Style="{StaticResource FieldLabel}"/>
+                                    <Slider Grid.Column="1" x:Name="SldDrawSize" Minimum="20" Maximum="240" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="DrawSizeSlider_ValueChanged"/>
+                                    <TextBlock Grid.Column="2" x:Name="ValDrawSize" Style="{StaticResource ValueLabel}" Text="80px"/>
                                 </Grid>
-                                <Button x:Name="BtnCenterOnScreen" Tag="center_on_screen" Content="Center on screen"
-                                        Margin="0,10,0,0" Click="BtnCenterTop_Click"/>
-                                <TextBlock Tag="drag_hint" Style="{StaticResource HintText}" Margin="0,10,0,0"
-                                           Text="Tip: uncheck &quot;Lock position&quot; to drag the crosshair anywhere on screen."/>
+                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                    <Button x:Name="BtnUndoDraw" Tag="undo_stroke" Content="Undo stroke" Click="BtnUndoDraw_Click"/>
+                                    <Button x:Name="BtnClearDraw" Tag="clear_draw" Content="Clear drawing" Margin="8,0,0,0" Click="BtnClearDraw_Click"/>
+                                </StackPanel>
+                                <TextBlock Tag="draw_hint" Style="{StaticResource HintText}" Margin="0,8,0,0"
+                                           Text="Draw with your mouse — it uses your crosshair color."/>
                             </StackPanel>
                         </Border>
-
-                        <Border Style="{StaticResource Card}">
-                            <StackPanel>
-                                <TextBlock Tag="sec_overlay" Text="Overlay settings" Style="{StaticResource SectionHeader}"/>
-                                <CheckBox x:Name="ChkShowOverlay" Tag="show_overlay" Content="Show overlay" Margin="0,5"
-                                          Checked="ShowOverlayCheck_Changed" Unchecked="ShowOverlayCheck_Changed"/>
-                                <CheckBox x:Name="ChkLock" Tag="lock_position" Content="Lock position (click-through)" Margin="0,5"
-                                          Checked="LockCheck_Changed" Unchecked="LockCheck_Changed"/>
-                                <CheckBox x:Name="ChkStartWindows" Tag="start_with_windows" Content="Start with Windows" Margin="0,5"
-                                          Checked="StartWindowsCheck_Changed" Unchecked="StartWindowsCheck_Changed"/>
-                                <CheckBox x:Name="ChkAnimations" Tag="animations" Content="Animated background" Margin="0,5"
-                                          Checked="AnimationsCheck_Changed" Unchecked="AnimationsCheck_Changed"/>
-                                <CheckBox x:Name="ChkCheckUpdates" Tag="check_updates" Content="Check for updates" Margin="0,5"
-                                          Checked="CheckUpdatesCheck_Changed" Unchecked="CheckUpdatesCheck_Changed"/>
-                                <Button x:Name="BtnCheckUpdatesNow" Tag="check_now" Content="Check now" Style="{StaticResource PrimaryButton}" Width="180" HorizontalAlignment="Left" Margin="0,10,0,0" Click="BtnCheckNow_Click"/>
-                                <Grid Margin="0,8,0,0">
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="76"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                    <TextBlock Tag="hotkey_label" Text="Hotkey" Style="{StaticResource FieldLabel}"/>
-                                    <TextBlock Grid.Column="1" x:Name="TxtToggleHotkey" FontFamily="Consolas" FontSize="13" Foreground="#FFFFFF"
-                                               VerticalAlignment="Center" Margin="0,0,12,0" Text="Alt+F8"/>
-                                    <Button Grid.Column="2" x:Name="BtnBindHotkey" Tag="bind_hotkey" Content="Bind" Click="BtnBindHotkey_Click"/>
-                                </Grid>
-                                <TextBlock Tag="fav_hotkeys_hint" Style="{StaticResource HintText}" Margin="0,6,0,0"
-                                           Text="Preset hotkeys: Alt+1 to Alt+5 apply your first favourites."/>
-                                <TextBlock Tag="help_hint" Style="{StaticResource HintText}" Margin="0,4,0,0"
-                                           Text="Tip: use borderless fullscreen in games. Run STS as administrator for elevated games."/>
-                                <TextBlock Tag="tray_hint" Style="{StaticResource HintText}" Margin="0,4,0,0"
-                                           Text="Closing the window minimizes STS Crosshair to the tray. Right-click the tray icon to exit."/>
-                            </StackPanel>
-                        </Border>
-
-                        <Border Style="{StaticResource Card}">
-                            <StackPanel>
-                                <Grid>
-                                    <TextBlock Tag="game_profiles" Text="Game profiles" Style="{StaticResource SectionHeader}" VerticalAlignment="Center"/>
-                                    <CheckBox x:Name="ChkAutoProfiles" Tag="auto_profiles" Content="Auto-switch by game"
-                                              HorizontalAlignment="Right" VerticalAlignment="Center"
-                                              Checked="AutoProfilesCheck_Changed" Unchecked="AutoProfilesCheck_Changed"/>
-                                </Grid>
-                                <TextBlock x:Name="LblLastGame" Style="{StaticResource HintText}" Margin="0,0,0,10" Text="Last focused game: —"/>
-                                <Button x:Name="BtnAddGameProfile" Tag="add_current_game" Content="Add current game" HorizontalAlignment="Left" Click="BtnAddGameProfile_Click"/>
-                                <StackPanel x:Name="ProfilesPanel" Margin="0,12,0,0"/>
-                                <TextBlock x:Name="TxtNoProfiles" Tag="no_profiles" Style="{StaticResource HintText}" Margin="0,8,0,0"
-                                           Text="No game profiles yet. Focus a game, then click Add current game." Visibility="Collapsed"/>
-                            </StackPanel>
-                        </Border>
-
-                        <Border Style="{StaticResource Card}">
-                            <StackPanel>
-                                <Grid>
-                                    <TextBlock x:Name="TxtSecPresets" Tag="sec_presets" Text="Presets" Style="{StaticResource SectionHeader}" VerticalAlignment="Center"/>
-                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                        <CheckBox x:Name="ChkFavOnly" Tag="favourites_only" Content="Favourites only" Margin="0,0,12,0"
-                                                  Checked="FavOnly_Changed" Unchecked="FavOnly_Changed"/>
-                                        <Button x:Name="BtnSave" Tag="save" Content="Save" Style="{StaticResource PrimaryButton}" Width="120" Click="BtnSave_Click"/>
-                                    </StackPanel>
-                                </Grid>
-                                <Grid Margin="0,2,0,10">
-                                    <TextBox x:Name="PresetSearchBox" Padding="10,7" TextChanged="PresetSearch_TextChanged"/>
-                                    <TextBlock x:Name="SearchPlaceholder" Tag="search_presets" Text="Search presets…" Foreground="#77777F"
-                                               Margin="12,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
-                                </Grid>
-                                <WrapPanel x:Name="PresetsPanel" Margin="0,4,0,0"/>
-                                <TextBlock x:Name="TxtNoPresets" Tag="no_presets" Style="{StaticResource HintText}" Margin="0,6,0,0"
-                                           Text="No favourites yet — star a preset to pin it here." Visibility="Collapsed"/>
-                            </StackPanel>
-                        </Border>
-
-                        <Grid Margin="0,16,0,0">
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-                                <Button x:Name="BtnMyCrosshairs" Tag="my_crosshairs" Content="My crosshairs" Click="BtnMyCrosshairs_Click"/>
-                                <Button x:Name="BtnShareCode" Tag="share_code" Content="Share code" Margin="8,0,0,0" Click="BtnShareCode_Click"/>
-                                <Button x:Name="BtnImportCode" Tag="import_code" Content="Import code" Margin="8,0,0,0" Click="BtnImportCode_Click"/>
-                            </StackPanel>
-                            <Button x:Name="BtnExit" Tag="exit" Content="Exit" HorizontalAlignment="Right" Click="BtnExit_Click"/>
-                        </Grid>
 
                     </StackPanel>
                 </ScrollViewer>
 
+                <!-- Column 3: presets + footer actions -->
+                <Grid Grid.Column="4">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <Border x:Name="PresetsCard" Style="{StaticResource Card}" Margin="0,0,0,0">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <Grid>
+                                <TextBlock x:Name="TxtSecPresets" Tag="sec_presets" Text="Presets" Style="{StaticResource SectionHeader}" VerticalAlignment="Center"/>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <CheckBox x:Name="ChkFavOnly" Tag="favourites_only" Content="Favourites only" Margin="0,0,12,0"
+                                              Checked="FavOnly_Changed" Unchecked="FavOnly_Changed"/>
+                                    <Button x:Name="BtnSave" Tag="save" Content="Save" Style="{StaticResource PrimaryButton}" Width="120" Click="BtnSave_Click"/>
+                                </StackPanel>
+                            </Grid>
+                            <Grid Grid.Row="1" Margin="0,10,0,10">
+                                <TextBox x:Name="PresetSearchBox" Padding="10,7" TextChanged="PresetSearch_TextChanged"/>
+                                <TextBlock x:Name="SearchPlaceholder" Tag="search_presets" Text="Search presets…" Foreground="#77777F"
+                                           Margin="12,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                            </Grid>
+                            <ScrollViewer x:Name="PresetsScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <StackPanel>
+                                    <WrapPanel x:Name="PresetsPanel" Margin="0,4,0,0"/>
+                                    <TextBlock x:Name="TxtNoPresets" Tag="no_presets" Style="{StaticResource HintText}" Margin="0,6,0,0"
+                                               Text="No favourites yet — star a preset to pin it here." Visibility="Collapsed"/>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Grid>
+                    </Border>
+
+                    <Border Grid.Row="1" Style="{StaticResource Card}">
+                        <StackPanel>
+                            <Grid>
+                                <TextBlock Tag="game_profiles" Text="Game profiles" Style="{StaticResource SectionHeader}" VerticalAlignment="Center"/>
+                                <CheckBox x:Name="ChkAutoProfiles" Tag="auto_profiles" Content="Auto-switch by game"
+                                          HorizontalAlignment="Right" VerticalAlignment="Center"
+                                          Checked="AutoProfilesCheck_Changed" Unchecked="AutoProfilesCheck_Changed"/>
+                            </Grid>
+                            <TextBlock x:Name="LblLastGame" Style="{StaticResource HintText}" Margin="0,0,0,10" Text="Last focused game: —"/>
+                            <Button x:Name="BtnAddGameProfile" Tag="add_current_game" Content="Add current game" HorizontalAlignment="Left" Click="BtnAddGameProfile_Click"/>
+                            <ScrollViewer MaxHeight="104" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <StackPanel x:Name="ProfilesPanel"/>
+                            </ScrollViewer>
+                            <TextBlock x:Name="TxtNoProfiles" Tag="no_profiles" Style="{StaticResource HintText}" Margin="0,8,0,0"
+                                       Text="No game profiles yet. Focus a game, then click Add current game." Visibility="Collapsed"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Row="2" Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Tag="sec_position" Text="Position" Style="{StaticResource SectionHeader}"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="58"/><ColumnDefinition Width="*"/><ColumnDefinition Width="54"/></Grid.ColumnDefinitions>
+                                <TextBlock Tag="pos_x" Text="X" Style="{StaticResource FieldLabel}"/>
+                                <Slider Grid.Column="1" x:Name="SldPosX" Minimum="0" Maximum="1920" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="PositionSlider_ValueChanged"/>
+                                <TextBlock Grid.Column="2" x:Name="ValPosX" Style="{StaticResource ValueLabel}" Text="960"/>
+                            </Grid>
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="58"/><ColumnDefinition Width="*"/><ColumnDefinition Width="54"/></Grid.ColumnDefinitions>
+                                <TextBlock Tag="pos_y" Text="Y" Style="{StaticResource FieldLabel}"/>
+                                <Slider Grid.Column="1" x:Name="SldPosY" Minimum="0" Maximum="1080" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="PositionSlider_ValueChanged"/>
+                                <TextBlock Grid.Column="2" x:Name="ValPosY" Style="{StaticResource ValueLabel}" Text="540"/>
+                            </Grid>
+                            <Grid Margin="0,6,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="62"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <TextBlock Tag="monitor" Text="Monitor" Style="{StaticResource FieldLabel}"/>
+                                <ComboBox Grid.Column="1" x:Name="MonitorCombo" SelectionChanged="MonitorCombo_SelectionChanged"/>
+                                <Button Grid.Column="2" x:Name="BtnCenterOnScreen" Tag="center_on_screen" Content="Center on screen"
+                                        Margin="10,0,0,0" Click="BtnCenterTop_Click"/>
+                            </Grid>
+                            <TextBlock Tag="drag_hint" Style="{StaticResource HintText}" Margin="0,8,0,0"
+                                       Text="Tip: uncheck &quot;Lock position&quot; to drag the crosshair anywhere on screen."/>
+                            <Grid Margin="0,12,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TextBlock Tag="nudge_label" Text="Nudge" Style="{StaticResource FieldLabel}" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <Button x:Name="BtnNudgeLeft" Content="◀" MinWidth="44" Click="BtnNudge_Click"/>
+                                    <Button x:Name="BtnNudgeUp" Content="▲" MinWidth="44" Margin="5,0,0,0" Click="BtnNudge_Click"/>
+                                    <Button x:Name="BtnNudgeDown" Content="▼" MinWidth="44" Margin="5,0,0,0" Click="BtnNudge_Click"/>
+                                    <Button x:Name="BtnNudgeRight" Content="▶" MinWidth="44" Margin="5,0,0,0" Click="BtnNudge_Click"/>
+                                </StackPanel>
+                                <TextBlock Grid.Column="2" Tag="nudge_hint" Style="{StaticResource HintText}" Margin="12,0,0,0" VerticalAlignment="Center" Text="Shift = 10 px"/>
+                            </Grid>
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <Button x:Name="BtnCenterX" Tag="center_x" Content="Center X" Click="BtnCenterAxis_Click"/>
+                                <Button x:Name="BtnCenterY" Tag="center_y" Content="Center Y" Margin="8,0,0,0" Click="BtnCenterAxis_Click"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Grid Grid.Row="3" Margin="0,12,0,0">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                            <Button x:Name="BtnMyCrosshairs" Tag="my_crosshairs" Content="My crosshairs" Click="BtnMyCrosshairs_Click"/>
+                            <Button x:Name="BtnShareCode" Tag="share_code" Content="Share code" Margin="8,0,0,0" Click="BtnShareCode_Click"/>
+                            <Button x:Name="BtnImportCode" Tag="import_code" Content="Import code" Margin="8,0,0,0" Click="BtnImportCode_Click"/>
+                        </StackPanel>
+                        <Button x:Name="BtnExit" Tag="exit" Content="Exit" HorizontalAlignment="Right" Click="BtnExit_Click"/>
+                    </Grid>
+                </Grid>
+
             </Grid>
+
         </Grid>
     </Grid>
 </Window>

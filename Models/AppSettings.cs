@@ -12,6 +12,8 @@ namespace StsCrosshair.Models
         public string ToggleHotkey { get; set; } = "Alt+F8";
         public bool AnimationsEnabled { get; set; } = true;
         public bool PreviewGuides { get; set; }
+        public double OverlayOpacity { get; set; } = 1.0;
+        public bool StartMinimized { get; set; }
         public bool CheckUpdates { get; set; } = true;
         public string LastUpdateCheckUtc { get; set; }
         public bool AutoProfiles { get; set; }

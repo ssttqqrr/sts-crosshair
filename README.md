@@ -1,6 +1,6 @@
 # STS CROSSHAIR
 
-![version](https://img.shields.io/badge/version-1.2.12-brightgreen)
+![version](https://img.shields.io/badge/version-1.2.18-brightgreen)
 ![.NET 8](https://img.shields.io/badge/.NET-8.0-512BD4)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-555555)
 ![License](https://img.shields.io/badge/license-MIT-green)
@@ -25,6 +25,7 @@ updates — in a modern animated black & white GUI (EN / RU / DE).
   Aim Range, City, Forest, Arena, DayZ and a real 3D Range)
 - **Per-side tuning** — different length/gap/thickness for each direction
 - **Image crosshairs** — import a PNG/JPG, scale it, optionally tint it
+- **Draw your own** — freehand drawing pad; the preview expands while you draw
 - Any color + opacity, outline for visibility on bright scenes
 - **Always centered** — DPI-correct overlay sizing and automatic re-fitting
   when you switch resolutions; drag-to-position, X/Y sliders, multi-monitor

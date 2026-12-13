@@ -38,7 +38,7 @@ namespace StsCrosshair.Services
             return specific > 0 ? specific : unified;
         }
 
-        public static void Draw(Canvas canvas, double centerX, double centerY, CrosshairConfig cfg, double scale = 1.0)
+        public static void Draw(Canvas canvas, double centerX, double centerY, CrosshairConfig cfg, double scale = 1.0, double opacityMultiplier = 1.0)
         {
             canvas.Children.Clear();
             if (cfg == null) return;
@@ -53,7 +53,8 @@ namespace StsCrosshair.Services
                 color = Colors.White;
             }
 
-            var brush = new SolidColorBrush(color) { Opacity = cfg.Opacity };
+            double effectiveOpacity = Math.Max(0.0, Math.Min(1.0, cfg.Opacity * opacityMultiplier));
+            var brush = new SolidColorBrush(color) { Opacity = effectiveOpacity };
 
             // --- Image crosshair replaces the parametric shapes ---
             if (cfg.UseImage && !string.IsNullOrWhiteSpace(cfg.ImageFile))
@@ -80,7 +81,7 @@ namespace StsCrosshair.Services
                         Width = iw,
                         Height = ih,
                         Stretch = Stretch.Fill,
-                        Opacity = cfg.Opacity
+                        Opacity = effectiveOpacity
                     };
                     Canvas.SetLeft(element, centerX - iw / 2.0);
                     Canvas.SetTop(element, centerY - ih / 2.0);
@@ -93,17 +94,17 @@ namespace StsCrosshair.Services
             Brush outlineBrush;
             if (string.Equals(cfg.OutlineColorMode, "Black", StringComparison.OrdinalIgnoreCase))
             {
-                outlineBrush = new SolidColorBrush(Colors.Black) { Opacity = cfg.Opacity };
+                outlineBrush = new SolidColorBrush(Colors.Black) { Opacity = effectiveOpacity };
             }
             else if (string.Equals(cfg.OutlineColorMode, "White", StringComparison.OrdinalIgnoreCase))
             {
-                outlineBrush = new SolidColorBrush(Colors.White) { Opacity = cfg.Opacity };
+                outlineBrush = new SolidColorBrush(Colors.White) { Opacity = effectiveOpacity };
             }
             else
             {
                 // Auto: opposite pole (black behind light colors, white behind dark) for visibility.
                 double luminance = 0.299 * color.R + 0.587 * color.G + 0.114 * color.B;
-                outlineBrush = new SolidColorBrush(luminance > 140 ? Colors.Black : Colors.White) { Opacity = cfg.Opacity };
+                outlineBrush = new SolidColorBrush(luminance > 140 ? Colors.Black : Colors.White) { Opacity = effectiveOpacity };
             }
 
             double len = cfg.LineLength * scale;
@@ -111,6 +112,42 @@ namespace StsCrosshair.Services
             double thick = Math.Max(0.75, cfg.Thickness * scale);
             double outline = cfg.ShowOutline ? cfg.OutlineThickness * scale : 0;
             if (scale < 1.0 && outline > 0) outline = Math.Max(0.5, outline);
+
+            // --- Drawn crosshair (freehand strokes) ---
+            if (cfg.DrawMode && cfg.DrawStrokes != null && cfg.DrawStrokes.Count > 0)
+            {
+                double box = cfg.DrawSize * scale;
+                double outlineWidth = cfg.ShowOutline ? cfg.OutlineThickness * scale : 0;
+                foreach (var stroke in cfg.DrawStrokes)
+                {
+                    if (stroke.Points == null || stroke.Points.Count == 0) continue;
+                    double strokeThick = Math.Max(0.75, stroke.Thickness * (cfg.DrawSize / 200.0) * scale);
+                    var mapped = new List<Point>();
+                    foreach (var pt in stroke.Points)
+                    {
+                        mapped.Add(new Point(
+                            centerX + (pt.X - 0.5) * box,
+                            centerY + (pt.Y - 0.5) * box));
+                    }
+                    if (mapped.Count == 1)
+                    {
+                        if (outlineWidth > 0) AddFilledEllipse(canvas, mapped[0].X, mapped[0].Y, strokeThick + outlineWidth * 2, outlineBrush);
+                        AddFilledEllipse(canvas, mapped[0].X, mapped[0].Y, strokeThick, brush);
+                        continue;
+                    }
+                    for (int i = 0; i + 1 < mapped.Count; i++)
+                    {
+                        if (outlineWidth > 0) AddLine(canvas, mapped[i].X, mapped[i].Y, mapped[i + 1].X, mapped[i + 1].Y, strokeThick + outlineWidth * 2, outlineBrush, PenLineCap.Round);
+                        AddLine(canvas, mapped[i].X, mapped[i].Y, mapped[i + 1].X, mapped[i + 1].Y, strokeThick, brush, PenLineCap.Round);
+                    }
+                    foreach (var pt in mapped)
+                    {
+                        if (outlineWidth > 0) AddFilledEllipse(canvas, pt.X, pt.Y, strokeThick + outlineWidth * 2, outlineBrush);
+                        AddFilledEllipse(canvas, pt.X, pt.Y, strokeThick, brush);
+                    }
+                }
+                return;
+            }
 
             // --- Circle (behind everything) ---
             if (cfg.ShowCircle)

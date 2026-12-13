@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -37,11 +39,20 @@ namespace StsCrosshair.Services
             [JsonPropertyName("ends")] public bool Ends { get; set; }
             [JsonPropertyName("dotSq")] public bool DotSq { get; set; }
             [JsonPropertyName("olm")] public int Olm { get; set; }
+            [JsonPropertyName("draw")] public bool Draw { get; set; }
+            [JsonPropertyName("drawSize")] public double DrawSize { get; set; }
+            [JsonPropertyName("strokes")] public StrokePayload[] Strokes { get; set; }
             [JsonPropertyName("ps")] public SidePayload[] Ps { get; set; }
             [JsonPropertyName("img")] public bool Img { get; set; }
             [JsonPropertyName("imgScale")] public double ImgScale { get; set; }
             [JsonPropertyName("tint")] public bool Tint { get; set; }
             [JsonPropertyName("imgData")] public string ImgData { get; set; }
+        }
+
+        private class StrokePayload
+        {
+            [JsonPropertyName("t")] public double T { get; set; }
+            [JsonPropertyName("p")] public double[] P { get; set; }
         }
 
         private class SidePayload
@@ -75,6 +86,17 @@ namespace StsCrosshair.Services
                 DotSq = cfg.DotSquare,
                 Olm = string.Equals(cfg.OutlineColorMode, "Black", StringComparison.OrdinalIgnoreCase) ? 1
                     : string.Equals(cfg.OutlineColorMode, "White", StringComparison.OrdinalIgnoreCase) ? 2 : 0,
+                Draw = cfg.DrawMode,
+                DrawSize = cfg.DrawSize,
+                Strokes = (cfg.DrawStrokes != null && cfg.DrawStrokes.Count > 0)
+                    ? cfg.DrawStrokes.Select(s => new StrokePayload
+                    {
+                        T = s.Thickness,
+                        P = s.Points != null
+                            ? s.Points.SelectMany(p => new[] { Math.Round(p.X, 3), Math.Round(p.Y, 3) }).ToArray()
+                            : new double[0]
+                    }).ToArray()
+                    : null,
                 Ps = cfg.PerSide
                     ? new[]
                     {
@@ -182,8 +204,31 @@ namespace StsCrosshair.Services
                 Opacity = Math.Max(10, Math.Min(100, payload.Op)) / 100.0,
                 RoundLineEnds = payload.Ends,
                 DotSquare = payload.DotSq,
-                OutlineColorMode = payload.Olm == 1 ? "Black" : payload.Olm == 2 ? "White" : "Auto"
+                OutlineColorMode = payload.Olm == 1 ? "Black" : payload.Olm == 2 ? "White" : "Auto",
+                DrawMode = payload.Draw,
+                DrawSize = Clamp(payload.DrawSize, 20, 240, 80)
             };
+
+            if (payload.Strokes != null)
+            {
+                int strokeLimit = Math.Min(payload.Strokes.Length, 200);
+                for (int i = 0; i < strokeLimit; i++)
+                {
+                    var strokePayload = payload.Strokes[i];
+                    if (strokePayload == null || strokePayload.P == null || strokePayload.P.Length < 2) continue;
+                    var stroke = new DrawStroke { Thickness = Clamp(strokePayload.T, 1, 16, 4) };
+                    for (int p = 0; p + 1 < strokePayload.P.Length && stroke.Points.Count < 500; p += 2)
+                    {
+                        stroke.Points.Add(new DrawPoint
+                        {
+                            X = Clamp(strokePayload.P[p], 0, 1, 0.5),
+                            Y = Clamp(strokePayload.P[p + 1], 0, 1, 0.5)
+                        });
+                    }
+                    if (stroke.Points.Count > 0) result.DrawStrokes.Add(stroke);
+                }
+                if (result.DrawStrokes.Count == 0) result.DrawMode = false;
+            }
 
             if (payload.Ps != null && payload.Ps.Length == 4)
             {

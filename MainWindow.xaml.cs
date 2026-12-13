@@ -98,6 +98,8 @@ namespace StsCrosshair
         private int _previewSceneIndex;
         private FrameworkElement[] _sceneCanvases;
         private System.Diagnostics.Stopwatch _sceneStopwatch;
+        private DispatcherTimer _highlightTimer;
+        private Border _highlightedCard;
 
         private static readonly string[] SceneKeys =
         {
@@ -114,6 +116,8 @@ namespace StsCrosshair
         private int _selectedSideIndex;
         private bool _sidePopulating;
         private bool _populatingCombos;
+        private bool _drawing;
+        private DrawStroke _currentStroke;
         private OverlayWindow _overlay;
         private string _activePresetId;
         private bool _loading = true;
@@ -130,6 +134,11 @@ namespace StsCrosshair
         public MainWindow()
         {
             InitializeComponent();
+
+            DrawPadCanvas.MouseLeftButtonDown += DrawPad_MouseDown;
+            DrawPadCanvas.MouseMove += DrawPad_MouseMove;
+            DrawPadCanvas.MouseLeftButtonUp += DrawPad_MouseUp;
+            DrawPadCanvas.SizeChanged += (s, e) => RenderDrawPad();
 
             _store = new PresetStore();
             _settings = _store.LoadSettings();
@@ -195,6 +204,15 @@ namespace StsCrosshair
             SizeChanged += (s, e) => { if (IsLoaded && !_loading) ScheduleSaveSettings(); };
 
             Initialize3DScene();
+            try
+            {
+                var version = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
+                if (version != null) TxtVersion.Text = "v" + version.ToString(3);
+            }
+            catch
+            {
+            }
+            UpdateCategoryTabs("TabPreview");
             BuildSwatches();
             PopulateMonitors();
             PopulateControls();
@@ -210,6 +228,10 @@ namespace StsCrosshair
                 if (_settings.CheckUpdates)
                 {
                     _ = RunUpdateCheckAsync();
+                }
+                if (_settings.StartMinimized)
+                {
+                    Hide();
                 }
             };
         }
@@ -397,6 +419,8 @@ namespace StsCrosshair
                 ChkShowOverlay.IsChecked = _settings.ShowOverlay;
                 ChkLock.IsChecked = _settings.Locked;
                 ChkStartWindows.IsChecked = _settings.StartWithWindows;
+                ChkStartMinimized.IsChecked = _settings.StartMinimized;
+                SldOverlayOpacity.Value = Math.Max(10, Math.Min(100, _settings.OverlayOpacity * 100.0));
                 ChkAnimations.IsChecked = _settings.AnimationsEnabled;
                 ChkCheckUpdates.IsChecked = _settings.CheckUpdates;
                 ChkAutoProfiles.IsChecked = _settings.AutoProfiles;
@@ -417,6 +441,10 @@ namespace StsCrosshair
                 UpdateImageNameLabel();
                 PopulateNewCombos();
                 ChkPreviewGuides.IsChecked = _settings.PreviewGuides;
+                ChkDrawMode.IsChecked = _current.DrawMode;
+                SldDrawSize.Value = Math.Max(20, Math.Min(240, _current.DrawSize));
+                DrawPadBorder.Visibility = _current.DrawMode ? Visibility.Visible : Visibility.Collapsed;
+                PreviewBorder.Height = _current.DrawMode ? 400 : 250;
             }
             finally
             {
@@ -428,6 +456,7 @@ namespace StsCrosshair
                 BgCanvas.Visibility = _settings.AnimationsEnabled ? Visibility.Visible : Visibility.Collapsed;
             }
             UpdateHotkeyLabel();
+            RenderDrawPad();
             RefreshPreview();
             RefreshOverlay();
             UpdateStatus();
@@ -453,6 +482,8 @@ namespace StsCrosshair
             _current.Opacity = SldOpacity.Value / 100.0;
             _current.OutlineThickness = SldOutline.Value;
             _current.ImageScale = SldImageScale.Value / 100.0;
+            _current.DrawMode = ChkDrawMode.IsChecked == true;
+            _current.DrawSize = SldDrawSize.Value;
             _current.RoundLineEnds = ComboLineEnds.SelectedIndex == 1;
             _current.DotSquare = ComboDotShape.SelectedIndex == 1;
             _current.OutlineColorMode = OutlineModeFromIndex(ComboOutlineColor.SelectedIndex);
@@ -472,6 +503,7 @@ namespace StsCrosshair
             ValOpacity.Text = ((int)Math.Round(SldOpacity.Value)).ToString() + "%";
             ValOutline.Text = ((int)Math.Round(SldOutline.Value)).ToString();
             ValImageScale.Text = ((int)Math.Round(SldImageScale.Value)).ToString() + "%";
+            ValOverlayOpacity.Text = ((int)Math.Round(SldOverlayOpacity.Value)).ToString() + "%";
         }
 
         private void UpdatePositionLabels()
@@ -499,6 +531,11 @@ namespace StsCrosshair
             SldSideLength.IsEnabled = sideActive;
             SldSideGap.IsEnabled = sideActive;
             SldSideThick.IsEnabled = sideActive;
+            bool drawActive = ChkDrawMode.IsChecked == true;
+            SldDrawThickness.IsEnabled = drawActive;
+            SldDrawSize.IsEnabled = drawActive;
+            BtnUndoDraw.IsEnabled = drawActive;
+            BtnClearDraw.IsEnabled = drawActive;
             ComboLineEnds.IsEnabled = para && linesActive;
             ComboDotShape.IsEnabled = para && ChkDot.IsChecked == true;
             ComboOutlineColor.IsEnabled = para && ChkOutline.IsChecked == true;
@@ -636,6 +673,7 @@ namespace StsCrosshair
             }
 
             if (!_overlay.IsVisible) _overlay.Show();
+            _overlay.GlobalOpacity = _settings.OverlayOpacity;
             _overlay.ShowConfig(_current, ChkLock.IsChecked == true);
             UpdateStatus();
             UpdateTrayTexts();
@@ -893,10 +931,10 @@ namespace StsCrosshair
         {
             var button = new Button
             {
-                Width = 134,
-                Height = 108,
-                Margin = new Thickness(0, 0, 10, 10),
-                Padding = new Thickness(8),
+                Width = 112,
+                Height = 94,
+                Margin = new Thickness(0, 0, 7, 7),
+                Padding = new Thickness(6),
                 Tag = cfg.Id,
                 ToolTip = DisplayName(cfg)
             };
@@ -905,15 +943,15 @@ namespace StsCrosshair
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-            var canvas = new Canvas { Width = 108, Height = 68, HorizontalAlignment = HorizontalAlignment.Center };
-            CrosshairRenderer.Draw(canvas, 54, 34, cfg, 0.75);
+            var canvas = new Canvas { Width = 88, Height = 54, HorizontalAlignment = HorizontalAlignment.Center };
+            CrosshairRenderer.Draw(canvas, 44, 27, cfg, 0.65);
             Grid.SetRow(canvas, 0);
             grid.Children.Add(canvas);
 
             var star = new TextBlock
             {
                 Text = "★",
-                FontSize = 17,
+                FontSize = 15,
                 Foreground = cfg.IsFavourite
                     ? new SolidColorBrush(Colors.White)
                     : new SolidColorBrush(Color.FromRgb(0x66, 0x66, 0x66)),
@@ -927,12 +965,12 @@ namespace StsCrosshair
             var nameText = new TextBlock
             {
                 Text = DisplayName(cfg),
-                FontSize = 12,
+                FontSize = 11,
                 Foreground = new SolidColorBrush(Colors.White),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 Margin = new Thickness(0, 3, 0, 0),
                 TextTrimming = TextTrimming.CharacterEllipsis,
-                MaxWidth = 120
+                MaxWidth = 98
             };
             Grid.SetRow(nameText, 1);
             grid.Children.Add(nameText);
@@ -1383,6 +1421,201 @@ namespace StsCrosshair
             ScheduleSaveSettings();
         }
 
+        private void OverlayOpacitySlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            if (_loading) return;
+            _settings.OverlayOpacity = SldOverlayOpacity.Value / 100.0;
+            ValOverlayOpacity.Text = ((int)Math.Round(SldOverlayOpacity.Value)).ToString() + "%";
+            if (_overlay != null)
+            {
+                _overlay.GlobalOpacity = _settings.OverlayOpacity;
+                _overlay.Draw();
+            }
+            ScheduleSaveSettings();
+        }
+
+        private void StartMinimizedCheck_Changed(object sender, RoutedEventArgs e)
+        {
+            if (_loading) return;
+            _settings.StartMinimized = ChkStartMinimized.IsChecked == true;
+            ScheduleSaveSettings();
+        }
+
+        private void BtnNudge_Click(object sender, RoutedEventArgs e)
+        {
+            if (_loading) return;
+            var scr = CurrentScreen;
+            double stepX = 1.0 / Math.Max(1, scr.Bounds.Width);
+            double stepY = 1.0 / Math.Max(1, scr.Bounds.Height);
+            if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))
+            {
+                stepX *= 10;
+                stepY *= 10;
+            }
+            string name = (sender as FrameworkElement) != null ? ((FrameworkElement)sender).Name : "";
+            if (name == "BtnNudgeLeft") _current.RatioX -= stepX;
+            else if (name == "BtnNudgeRight") _current.RatioX += stepX;
+            else if (name == "BtnNudgeUp") _current.RatioY -= stepY;
+            else if (name == "BtnNudgeDown") _current.RatioY += stepY;
+            _current.RatioX = Math.Max(0, Math.Min(1, _current.RatioX));
+            _current.RatioY = Math.Max(0, Math.Min(1, _current.RatioY));
+            PopulatePositionSliders();
+            AfterStyleEdit();
+        }
+
+        private void BtnCenterAxis_Click(object sender, RoutedEventArgs e)
+        {
+            if (_loading) return;
+            string name = (sender as FrameworkElement) != null ? ((FrameworkElement)sender).Name : "";
+            if (name == "BtnCenterX") _current.RatioX = 0.5;
+            else if (name == "BtnCenterY") _current.RatioY = 0.5;
+            PopulatePositionSliders();
+            AfterStyleEdit();
+        }
+
+        private void DrawModeCheck_Changed(object sender, RoutedEventArgs e)
+        {
+            if (_loading) return;
+            _current.DrawMode = ChkDrawMode.IsChecked == true;
+            DrawPadBorder.Visibility = _current.DrawMode ? Visibility.Visible : Visibility.Collapsed;
+            AnimatePreviewHeight(_current.DrawMode ? 400 : 250);
+            UpdateEnableStates();
+            RenderDrawPad();
+            AfterStyleEdit();
+        }
+
+        private void AnimatePreviewHeight(double toHeight)
+        {
+            var anim = new DoubleAnimation(toHeight, TimeSpan.FromSeconds(0.35));
+            Storyboard.SetTarget(anim, PreviewBorder);
+            Storyboard.SetTargetProperty(anim, new PropertyPath("Height"));
+            var storyboard = new Storyboard();
+            storyboard.Children.Add(anim);
+            storyboard.Begin(PreviewBorder, true);
+        }
+
+        private DrawPoint NormalizePadPoint(Point p)
+        {
+            double w = Math.Max(1, DrawPadCanvas.ActualWidth);
+            double h = Math.Max(1, DrawPadCanvas.ActualHeight);
+            return new DrawPoint
+            {
+                X = Math.Max(0, Math.Min(1, p.X / w)),
+                Y = Math.Max(0, Math.Min(1, p.Y / h))
+            };
+        }
+
+        private void LogUpdate(string message)
+        {
+            try
+            {
+                Directory.CreateDirectory(_store.DataDirectory);
+                File.AppendAllText(Path.Combine(_store.DataDirectory, "update.log"),
+                    DateTime.Now.ToString("o") + " " + message + Environment.NewLine);
+            }
+            catch { }
+        }
+
+        private void DrawPad_MouseDown(object sender, MouseButtonEventArgs e)
+        {
+            LogUpdate("DrawDown mode=" + _current.DrawMode + " pos=" + e.GetPosition(DrawPadCanvas));
+            if (!_current.DrawMode) return;
+            _currentStroke = new DrawStroke
+            {
+                Thickness = SldDrawThickness.Value,
+                Points = new List<DrawPoint> { NormalizePadPoint(e.GetPosition(DrawPadCanvas)) }
+            };
+            _current.DrawStrokes.Add(_currentStroke);
+            _drawing = true;
+            DrawPadCanvas.CaptureMouse();
+            RenderDrawPad();
+        }
+
+        private void DrawPad_MouseMove(object sender, MouseEventArgs e)
+        {
+            if (!_drawing || _currentStroke == null) return;
+            var point = NormalizePadPoint(e.GetPosition(DrawPadCanvas));
+            var last = _currentStroke.Points[_currentStroke.Points.Count - 1];
+            double dx = point.X - last.X;
+            double dy = point.Y - last.Y;
+            if (dx * dx + dy * dy < 0.000016) return;
+            _currentStroke.Points.Add(point);
+            RenderDrawPad();
+            RefreshPreview();
+            if (_overlay != null && _overlay.IsVisible) _overlay.Draw();
+        }
+
+        private void DrawPad_MouseUp(object sender, MouseButtonEventArgs e)
+        {
+            LogUpdate("DrawUp drawing=" + _drawing);
+            if (!_drawing) return;
+            _drawing = false;
+            DrawPadCanvas.ReleaseMouseCapture();
+            _currentStroke = null;
+            AfterStyleEdit();
+        }
+
+        private void RenderDrawPad()
+        {
+            if (DrawPadCanvas == null || _current == null) return;
+            DrawPadCanvas.Children.Clear();
+            if (_current.DrawStrokes == null) return;
+            double w = DrawPadCanvas.ActualWidth > 0 ? DrawPadCanvas.ActualWidth : 400;
+            double h = DrawPadCanvas.ActualHeight > 0 ? DrawPadCanvas.ActualHeight : 180;
+            var brush = BrushFromHex(_current.ColorHex);
+            foreach (var stroke in _current.DrawStrokes)
+            {
+                if (stroke.Points == null || stroke.Points.Count == 0) continue;
+                double thick = Math.Max(1.5, stroke.Thickness * (w / 200.0));
+                if (stroke.Points.Count == 1)
+                {
+                    var dot = new System.Windows.Shapes.Ellipse { Width = thick, Height = thick, Fill = brush };
+                    Canvas.SetLeft(dot, stroke.Points[0].X * w - thick / 2);
+                    Canvas.SetTop(dot, stroke.Points[0].Y * h - thick / 2);
+                    DrawPadCanvas.Children.Add(dot);
+                    continue;
+                }
+                var polyline = new System.Windows.Shapes.Polyline
+                {
+                    Stroke = brush,
+                    StrokeThickness = thick,
+                    StrokeStartLineCap = PenLineCap.Round,
+                    StrokeEndLineCap = PenLineCap.Round,
+                    StrokeLineJoin = PenLineJoin.Round
+                };
+                foreach (var pt in stroke.Points) polyline.Points.Add(new Point(pt.X * w, pt.Y * h));
+                DrawPadCanvas.Children.Add(polyline);
+            }
+        }
+
+        private void DrawThickSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            if (ValDrawThickness != null)
+                ValDrawThickness.Text = ((int)Math.Round(SldDrawThickness.Value)).ToString();
+        }
+
+        private void DrawSizeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            if (_loading) return;
+            ValDrawSize.Text = ((int)Math.Round(SldDrawSize.Value)).ToString() + "px";
+            AfterStyleEdit();
+        }
+
+        private void BtnUndoDraw_Click(object sender, RoutedEventArgs e)
+        {
+            if (_current.DrawStrokes != null && _current.DrawStrokes.Count > 0)
+                _current.DrawStrokes.RemoveAt(_current.DrawStrokes.Count - 1);
+            RenderDrawPad();
+            AfterStyleEdit();
+        }
+
+        private void BtnClearDraw_Click(object sender, RoutedEventArgs e)
+        {
+            if (_current.DrawStrokes != null) _current.DrawStrokes.Clear();
+            RenderDrawPad();
+            AfterStyleEdit();
+        }
+
         private void BtnRandomize_Click(object sender, RoutedEventArgs e)
         {
             var rnd = new Random();
@@ -1689,6 +1922,75 @@ namespace StsCrosshair
             var model = new GeometryModel3D(geo, material);
             model.Freeze();
             group.Children.Add(model);
+        }
+
+        private void HighlightCard(Border card)
+        {
+            if (card == null) return;
+            if (_highlightedCard != null && _highlightedCard != card) RestoreCardBorder(_highlightedCard);
+            card.BorderBrush = new SolidColorBrush(Color.FromRgb(0x22, 0xD3, 0xEE));
+            card.BorderThickness = new Thickness(2, 2, 2, 2);
+            _highlightedCard = card;
+            if (_highlightTimer == null)
+            {
+                _highlightTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.2) };
+                _highlightTimer.Tick += (s, e) =>
+                {
+                    _highlightTimer.Stop();
+                    if (_highlightedCard != null)
+                    {
+                        RestoreCardBorder(_highlightedCard);
+                        _highlightedCard = null;
+                    }
+                };
+            }
+            _highlightTimer.Stop();
+            _highlightTimer.Start();
+        }
+
+        private static void RestoreCardBorder(Border card)
+        {
+            card.BorderBrush = new SolidColorBrush(Color.FromRgb(0x26, 0x26, 0x2E));
+            card.BorderThickness = new Thickness(1, 1, 1, 1);
+        }
+
+        private void CategoryTab_Click(object sender, RoutedEventArgs e)
+        {
+            string name = (sender as FrameworkElement) != null ? ((FrameworkElement)sender).Name : "";
+            UpdateCategoryTabs(name);
+            switch (name)
+            {
+                case "TabPreview":
+                    PreviewScroll.ScrollToTop();
+                    HighlightCard(PreviewCard);
+                    break;
+                case "TabBuilder":
+                    BuilderScroll.ScrollToTop();
+                    HighlightCard(PartsCard);
+                    break;
+                case "TabPresets":
+                    PresetsScroll.ScrollToTop();
+                    HighlightCard(PresetsCard);
+                    break;
+                case "TabSettings":
+                    OverlaySettingsCard.BringIntoView();
+                    HighlightCard(OverlaySettingsCard);
+                    break;
+            }
+        }
+
+        private void UpdateCategoryTabs(string activeName)
+        {
+            var accent = new SolidColorBrush(Color.FromRgb(0x22, 0xD3, 0xEE));
+            var inactiveFg = new SolidColorBrush(Color.FromRgb(0xE8, 0xE8, 0xEC));
+            foreach (var tab in new[] { TabPreview, TabBuilder, TabPresets, TabSettings })
+            {
+                if (tab == null) continue;
+                bool active = tab.Name == activeName;
+                tab.Background = active ? accent : Brushes.Transparent;
+                tab.BorderBrush = active ? accent : Brushes.Transparent;
+                tab.Foreground = active ? Brushes.Black : inactiveFg;
+            }
         }
 
         private void BtnPreviewScene_Click(object sender, RoutedEventArgs e)
@@ -2675,6 +2977,8 @@ namespace StsCrosshair
             _settings.ShowOverlay = ChkShowOverlay != null && ChkShowOverlay.IsChecked == true;
             _settings.Locked = ChkLock != null ? ChkLock.IsChecked == true : _settings.Locked;
             _settings.StartWithWindows = ChkStartWindows != null && ChkStartWindows.IsChecked == true;
+            _settings.StartMinimized = ChkStartMinimized != null && ChkStartMinimized.IsChecked == true;
+            _settings.OverlayOpacity = SldOverlayOpacity != null ? SldOverlayOpacity.Value / 100.0 : _settings.OverlayOpacity;
             _settings.AnimationsEnabled = ChkAnimations != null ? ChkAnimations.IsChecked == true : _settings.AnimationsEnabled;
             _settings.PreviewGuides = ChkPreviewGuides != null && ChkPreviewGuides.IsChecked == true;
             _settings.CheckUpdates = ChkCheckUpdates != null && ChkCheckUpdates.IsChecked == true;

@@ -45,31 +45,48 @@
         </Style>
 
         <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-            <Setter Property="Background" Value="#FFFFFF"/>
+            <Setter Property="Background" Value="#22D3EE"/>
             <Setter Property="Foreground" Value="#000000"/>
-            <Setter Property="BorderBrush" Value="#FFFFFF"/>
+            <Setter Property="BorderBrush" Value="#22D3EE"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#DCDCDC"/>
+                    <Setter Property="Background" Value="#67E8F9"/>
                 </Trigger>
             </Style.Triggers>
         </Style>
 
-        <!-- Oversized, high-contrast button for cycling preview scenes -->
+        <!-- Oversized gradient button for cycling preview scenes -->
         <Style x:Key="SceneButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-            <Setter Property="Background" Value="#3A3A42"/>
-            <Setter Property="BorderBrush" Value="#7A7A84"/>
-            <Setter Property="BorderThickness" Value="2"/>
-            <Setter Property="FontSize" Value="19"/>
+            <Setter Property="Background">
+                <Setter.Value>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#155E75" Offset="0"/>
+                        <GradientStop Color="#0E7490" Offset="1"/>
+                    </LinearGradientBrush>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="BorderBrush" Value="#22D3EE"/>
+            <Setter Property="BorderThickness" Value="1.5"/>
+            <Setter Property="FontSize" Value="17"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Padding" Value="26,12"/>
+            <Setter Property="Padding" Value="20,12"/>
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#3D3D44"/>
-                    <Setter Property="BorderBrush" Value="#8A8A94"/>
+                    <Setter Property="Background" Value="#0891B2"/>
+                    <Setter Property="BorderBrush" Value="#67E8F9"/>
                 </Trigger>
             </Style.Triggers>
+        </Style>
+
+        <!-- Category navigation tabs (active state set from code) -->
+        <Style x:Key="CategoryTab" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="Padding" Value="16,8"/>
         </Style>
 
         <!-- Modern pill switch (applied to all checkboxes) -->
@@ -93,9 +110,9 @@
                         </StackPanel>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Track" Property="Background" Value="#FFFFFF"/>
-                                <Setter TargetName="Track" Property="BorderBrush" Value="#FFFFFF"/>
-                                <Setter TargetName="Thumb" Property="Fill" Value="#000000"/>
+                                <Setter TargetName="Track" Property="Background" Value="#22D3EE"/>
+                                <Setter TargetName="Track" Property="BorderBrush" Value="#22D3EE"/>
+                                <Setter TargetName="Thumb" Property="Fill" Value="#FFFFFF"/>
                                 <Setter TargetName="Thumb" Property="Margin" Value="28,0,0,0"/>
                                 <Trigger.EnterActions>
                                     <BeginStoryboard>
@@ -143,9 +160,9 @@
                                         <RepeatButton>
                                             <RepeatButton.Template>
                                                 <ControlTemplate TargetType="RepeatButton">
-                                                    <Border Height="6" CornerRadius="3" Background="#FFFFFF">
+                                                    <Border Height="6" CornerRadius="3" Background="#22D3EE">
                                                         <Border.Effect>
-                                                            <DropShadowEffect Color="White" BlurRadius="7" ShadowDepth="0" Opacity="0.55"/>
+                                                            <DropShadowEffect Color="#22D3EE" BlurRadius="7" ShadowDepth="0" Opacity="0.55"/>
                                                         </Border.Effect>
                                                     </Border>
                                                 </ControlTemplate>
@@ -310,7 +327,12 @@
                                     <Thumb>
                                         <Thumb.Template>
                                             <ControlTemplate TargetType="Thumb">
-                                                <Border Background="#3D3D46" CornerRadius="5"/>
+                                                <Border x:Name="Bd" Background="#3D3D46" CornerRadius="5"/>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="Bd" Property="Background" Value="#22D3EE"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
                                             </ControlTemplate>
                                         </Thumb.Template>
                                     </Thumb>
@@ -345,7 +367,7 @@
 
         <Style x:Key="ValueLabel" TargetType="TextBlock">
             <Setter Property="Foreground" Value="#FFFFFF"/>
-            <Setter Property="Background" Value="#1F1F23"/>
+            <Setter Property="Background" Value="#17242B"/>
             <Setter Property="Padding" Value="8,4"/>
             <Setter Property="FontFamily" Value="Consolas"/>
             <Setter Property="FontSize" Value="13"/>
