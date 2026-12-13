@@ -73,7 +73,8 @@ With *Check for updates* enabled (default), STS checks this repo's latest
 GitHub release at most once a day — or anytime via the prominent
 **Check now** button in Overlay settings or the tray menu. If a newer
 version exists it asks, downloads the release's `STS Crosshair.exe`,
-swaps itself, and restarts.
+verifies it against the release's `SHA256SUMS.txt`, swaps itself, and
+restarts. A checksum mismatch aborts the update before anything is written.
 
 > **Note on private repos:** anonymous update checks can't see private
 > releases. For this private repo, set the `STS_UPDATE_TOKEN` environment

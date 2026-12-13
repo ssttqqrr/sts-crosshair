@@ -6,6 +6,8 @@ using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
@@ -1657,45 +1659,15 @@ namespace StsCrosshair
                 Directory.CreateDirectory(tempDir);
                 string downloaded = Path.Combine(tempDir, isSetup ? "STS-Crosshair-Setup.exe" : "STS Crosshair.exe");
 
-                using (var handler = new HttpClientHandler { AllowAutoRedirect = false })
-                using (var client = new HttpClient(handler))
-                {
-                    client.Timeout = TimeSpan.FromMinutes(5);
-                    // GitHub API rejects requests without a User-Agent (403).
-                    client.DefaultRequestHeaders.UserAgent.ParseAdd("STS-Crosshair");
-                    if (!string.IsNullOrEmpty(UpdateToken))
-                    {
-                        client.DefaultRequestHeaders.Authorization =
-                            new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", UpdateToken);
-                    }
-                    // Prefer the API asset URL with octet-stream accept: the plain
-                    // browser_download_url breaks for private repos when an
-                    // Authorization header is sent along the redirect.
-                    string downloadUrl = !string.IsNullOrEmpty(asset.ApiUrl) ? asset.ApiUrl : asset.Url;
-                    client.DefaultRequestHeaders.Accept.ParseAdd("application/octet-stream");
-
-                    // Handle redirects manually: GitHub's API redirects to a signed
-                    // S3 URL, and forwarding Authorization there breaks the
-                    // signature (403). The signed URL needs no auth header.
-                    byte[] bytes;
-                    using (var response = await client.GetAsync(downloadUrl))
-                    {
-                        if ((int)response.StatusCode >= 300 && (int)response.StatusCode < 400 &&
-                            response.Headers.Location != null)
-                        {
-                            client.DefaultRequestHeaders.Authorization = null;
-                            bytes = await client.GetByteArrayAsync(response.Headers.Location.ToString());
-                        }
-                        else
-                        {
-                            response.EnsureSuccessStatusCode();
-                            bytes = await response.Content.ReadAsByteArrayAsync();
-                        }
-                    }
-                    if (asset.Size > 0 && bytes.Length != asset.Size)
-                        throw new InvalidOperationException("Download size mismatch.");
-                    File.WriteAllBytes(downloaded, bytes);
-                }
+                // Prefer the API asset URL with octet-stream accept: the plain
+                // browser_download_url breaks for private repos when an
+                // Authorization header is sent along the redirect.
+                string downloadUrl = !string.IsNullOrEmpty(asset.ApiUrl) ? asset.ApiUrl : asset.Url;
+                byte[] bytes = await DownloadBytesAsync(downloadUrl);
+                if (asset.Size > 0 && bytes.Length != asset.Size)
+                    throw new InvalidOperationException("Download size mismatch.");
+                await VerifyChecksumAsync(assets, asset, bytes);
+                File.WriteAllBytes(downloaded, bytes);
 
                 string targetExe = Environment.ProcessPath;
                 if (string.IsNullOrEmpty(targetExe))
@@ -1720,8 +1692,15 @@ namespace StsCrosshair
                 SaveSettingsNow();
                 Application.Current.Shutdown();
             }
-            catch
+            catch (Exception ex)
             {
+                try
+                {
+                    Directory.CreateDirectory(_store.DataDirectory);
+                    File.AppendAllText(Path.Combine(_store.DataDirectory, "update.log"),
+                        DateTime.Now.ToString("o") + " " + ex + Environment.NewLine);
+                }
+                catch { }
                 try { SetStatus(_loc.Get("update_failed")); } catch { }
             }
         }
@@ -1729,6 +1708,81 @@ namespace StsCrosshair
         private static string PsLiteral(string value)
         {
             return "'" + (value ?? "").Replace("'", "''") + "'";
+        }
+
+        private async System.Threading.Tasks.Task<byte[]> DownloadBytesAsync(string url)
+        {
+            using (var handler = new HttpClientHandler { AllowAutoRedirect = false })
+            using (var client = new HttpClient(handler))
+            {
+                client.Timeout = TimeSpan.FromMinutes(5);
+                // GitHub API rejects requests without a User-Agent (403).
+                client.DefaultRequestHeaders.UserAgent.ParseAdd("STS-Crosshair");
+                if (!string.IsNullOrEmpty(UpdateToken))
+                {
+                    client.DefaultRequestHeaders.Authorization =
+                        new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", UpdateToken);
+                }
+                client.DefaultRequestHeaders.Accept.ParseAdd("application/octet-stream");
+
+                using (var response = await client.GetAsync(url))
+                {
+                    // Handle redirects manually: GitHub's API redirects to a signed
+                    // S3 URL, and forwarding Authorization there breaks the
+                    // signature (403). The signed URL needs no auth header.
+                    if ((int)response.StatusCode >= 300 && (int)response.StatusCode < 400 &&
+                        response.Headers.Location != null)
+                    {
+                        client.DefaultRequestHeaders.Authorization = null;
+                        return await client.GetByteArrayAsync(response.Headers.Location.ToString());
+                    }
+                    response.EnsureSuccessStatusCode();
+                    return await response.Content.ReadAsByteArrayAsync();
+                }
+            }
+        }
+
+        private async System.Threading.Tasks.Task VerifyChecksumAsync(List<ReleaseAsset> assets, ReleaseAsset asset, byte[] bytes)
+        {
+            var sumsAsset = assets.FirstOrDefault(a =>
+                string.Equals(a.Name, "SHA256SUMS.txt", StringComparison.OrdinalIgnoreCase));
+            if (sumsAsset == null) return; // Legacy release without checksums: size check only.
+
+            string sumsUrl = !string.IsNullOrEmpty(sumsAsset.ApiUrl) ? sumsAsset.ApiUrl : sumsAsset.Url;
+            byte[] sumsBytes = await DownloadBytesAsync(sumsUrl);
+            string text = Encoding.UTF8.GetString(sumsBytes).TrimStart('﻿');
+
+            string expected = null;
+            foreach (string rawLine in text.Split('\n'))
+            {
+                string line = rawLine.Trim();
+                if (line.Length == 0) continue;
+                // Format: "<64-hex-hash>  <filename>" — the filename itself may
+                // contain spaces, so only the first token is the hash.
+                int separator = line.IndexOfAny(new[] { ' ', '\t' });
+                if (separator <= 0) continue;
+                string fileName = line.Substring(separator).Trim().TrimStart('*').Trim();
+                if (MatchesAssetName(fileName, asset.Name))
+                {
+                    expected = line.Substring(0, separator).Trim();
+                    break;
+                }
+            }
+
+            if (expected == null)
+                throw new InvalidOperationException("Checksum entry missing for asset.");
+
+            string actual = Convert.ToHexString(SHA256.HashData(bytes));
+            if (!string.Equals(actual, expected.Trim(), StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("Checksum mismatch.");
+        }
+
+        private static bool MatchesAssetName(string entryName, string assetName)
+        {
+            if (string.Equals(entryName.Trim(), assetName.Trim(), StringComparison.OrdinalIgnoreCase))
+                return true;
+            string Normalize(string value) => value.Replace(" ", "").Replace(".", "");
+            return string.Equals(Normalize(entryName), Normalize(assetName), StringComparison.OrdinalIgnoreCase);
         }
 
         private static string BuildUpdateScript(uint pid, string downloaded, string targetExe, string installedExe, bool isSetup)
