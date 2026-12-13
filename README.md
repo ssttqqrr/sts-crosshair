@@ -52,7 +52,8 @@ updates — in a modern animated black & white GUI (EN / RU / DE).
 **Recommended:** download `STS-Crosshair-Setup-*.exe` from
 [the latest release](https://github.com/ssttqqrr/sts-crosshair/releases/latest)
 and run it — per-user install (no admin), Start-menu + Desktop shortcuts,
-includes an uninstaller.
+includes an uninstaller. The installer is **self-contained**: the .NET
+runtime is bundled, so nothing else needs to be installed first.
 
 Portable option: grab `STS Crosshair.exe` from the release and double-click
 it anywhere. Requires the [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0).

@@ -1,9 +1,9 @@
 ; STS Crosshair installer (per-user, no admin needed)
 ; Build:  ISCC.exe Installer\STS-Crosshair.iss
-; Output: Installer\Output\STS-Crosshair-Setup-1.2.13.exe
+; Output: Installer\Output\STS-Crosshair-Setup-1.2.14.exe
 
 #define MyAppName "STS Crosshair"
-#define MyAppVersion "1.2.13"
+#define MyAppVersion "1.2.14"
 #define MyAppPublisher "st.qr"
 #define MyAppExeName "STS Crosshair.exe"
 
@@ -34,7 +34,8 @@ Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: checkedonce
 
 [Files]
-Source: "..\publish-fx\STS Crosshair.exe"; DestDir: "{app}"; Flags: ignoreversion
+; Self-contained build: the .NET runtime is bundled, nothing to pre-install.
+Source: "..\publish-sc\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"

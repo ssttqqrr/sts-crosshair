@@ -1643,7 +1643,15 @@ namespace StsCrosshair
                     string.Equals(a.Name.Replace(" ", "").Replace(".", ""), "STSCrosshairexe", StringComparison.OrdinalIgnoreCase));
                 var setupAsset = assets.FirstOrDefault(a =>
                     a.Name.StartsWith("STS-Crosshair-Setup", StringComparison.OrdinalIgnoreCase));
-                var asset = exeAsset ?? setupAsset;
+
+                // Installer builds are self-contained (no .NET runtime needed) and
+                // must stay on the installer track; portable builds take the exe.
+                string currentPath = Environment.ProcessPath ?? "";
+                string installDir = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "Programs", "STS Crosshair");
+                bool fromInstaller = currentPath.StartsWith(installDir, StringComparison.OrdinalIgnoreCase);
+                var asset = fromInstaller ? (setupAsset ?? exeAsset) : (exeAsset ?? setupAsset);
 
                 if (asset == null)
                 {
@@ -1654,7 +1662,7 @@ namespace StsCrosshair
                     return;
                 }
 
-                bool isSetup = exeAsset == null;
+                bool isSetup = object.ReferenceEquals(asset, setupAsset);
                 string tempDir = Path.Combine(Path.GetTempPath(), "STS Crosshair-update");
                 Directory.CreateDirectory(tempDir);
                 string downloaded = Path.Combine(tempDir, isSetup ? "STS-Crosshair-Setup.exe" : "STS Crosshair.exe");
