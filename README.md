@@ -21,7 +21,8 @@ updates — in a modern animated black & white GUI (EN / RU / DE).
 **Crosshair**
 - Dot, four lines, circle, X lines and outline — every size, gap and
   thickness adjustable live, with a glowing preview (2× zoom + switchable
-  black & white preview scenes: Dark, Bright, Aim Range, City, Forest, Arena, DayZ)
+  black & white preview scenes: Dark, Bright, Blank Black, Blank White,
+  Aim Range, City, Forest, Arena, DayZ and a real 3D Range)
 - **Per-side tuning** — different length/gap/thickness for each direction
 - **Image crosshairs** — import a PNG/JPG, scale it, optionally tint it
 - Any color + opacity, outline for visibility on bright scenes

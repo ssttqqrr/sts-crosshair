@@ -14,6 +14,9 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Media.Imaging;
+using System.Windows.Media.Media3D;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using StsCrosshair.Dialogs;
@@ -93,16 +96,19 @@ namespace StsCrosshair
         private bool _capturingHotkey;
         private bool _previewZoom;
         private int _previewSceneIndex;
-        private Canvas[] _sceneCanvases;
+        private FrameworkElement[] _sceneCanvases;
+        private System.Diagnostics.Stopwatch _sceneStopwatch;
 
         private static readonly string[] SceneKeys =
         {
-            "scene_dark", "scene_bright", "scene_aim_range", "scene_city", "scene_forest", "scene_arena", "scene_dayz"
+            "scene_dark", "scene_bright", "scene_blank_black", "scene_blank_white",
+            "scene_aim_range", "scene_city", "scene_forest", "scene_arena", "scene_dayz", "scene_3d"
         };
 
         private static readonly string[] SceneBackgroundKeys =
         {
-            "SceneDark", "SceneBright", "SceneRange", "SceneCity", "SceneForest", "SceneArena", "SceneDayZ"
+            "SceneDark", "SceneBright", "SceneBlack", "SceneWhite",
+            "SceneRange", "SceneCity", "SceneForest", "SceneArena", "SceneDayZ", "SceneCity"
         };
         private string _presetSearchText = "";
         private int _selectedSideIndex;
@@ -187,6 +193,7 @@ namespace StsCrosshair
             LocationChanged += (s, e) => { if (IsLoaded && !_loading) ScheduleSaveSettings(); };
             SizeChanged += (s, e) => { if (IsLoaded && !_loading) ScheduleSaveSettings(); };
 
+            Initialize3DScene();
             BuildSwatches();
             PopulateMonitors();
             PopulateControls();
@@ -1304,6 +1311,258 @@ namespace StsCrosshair
             RefreshPreview();
         }
 
+        // ---------------------------------------------------------------- 3D preview scene
+
+        private void Initialize3DScene()
+        {
+            SceneModelVisual.Content = BuildSceneModel();
+            _sceneStopwatch = System.Diagnostics.Stopwatch.StartNew();
+            CompositionTarget.Rendering += OnSceneRendering;
+        }
+
+        private void OnSceneRendering(object sender, EventArgs e)
+        {
+            // Gentle FPS-style camera sway, only while the 3D scene is showing.
+            // (Point3D sub-properties can't be storyboard-animated, hence manual ticks.)
+            if (_previewSceneIndex != SceneKeys.Length - 1 || _sceneStopwatch == null) return;
+            double t = _sceneStopwatch.Elapsed.TotalSeconds;
+            SceneCamera.Position = new Point3D(
+                0.35 * Math.Sin(t * 0.35),
+                1.6 + 0.06 * Math.Sin(t * 0.9),
+                6);
+        }
+
+        private Model3DGroup BuildSceneModel()
+        {
+            var group = new Model3DGroup();
+            group.Children.Add(new AmbientLight { Color = Color.FromRgb(0x9A, 0x9A, 0x9E) });
+            group.Children.Add(new DirectionalLight
+            {
+                Color = Colors.White,
+                Direction = new Vector3D(-0.45, -1, -0.35)
+            });
+
+            var floorMat = new DiffuseMaterial(CheckerBrush());
+            var wallMat = GrayMat(0x5A, 0x5E, 0x66);
+            var darkMat = GrayMat(0x3A, 0x3D, 0x44);
+            var crateMat = GrayMat(0x8A, 0x8A, 0x8A);
+            var crateDarkMat = GrayMat(0x5F, 0x5F, 0x5F);
+            var pillarMat = GrayMat(0x6E, 0x72, 0x7A);
+            var mountainMat = GrayMat(0x7A, 0x7E, 0x85);
+            var barrelMat = GrayMat(0x4A, 0x4D, 0x54);
+
+            // Floor, back/side walls
+            AddQuad(group, floorMat,
+                new Point3D(-14, 0, 6), new Point3D(14, 0, 6),
+                new Point3D(14, 0, -16), new Point3D(-14, 0, -16), 14, 11);
+            AddQuad(group, wallMat,
+                new Point3D(-14, 0, -14), new Point3D(14, 0, -14),
+                new Point3D(14, 3, -14), new Point3D(-14, 3, -14));
+            AddQuad(group, wallMat,
+                new Point3D(-8, 0, 6), new Point3D(-8, 0, -14),
+                new Point3D(-8, 5, -14), new Point3D(-8, 5, 6));
+            AddQuad(group, darkMat,
+                new Point3D(8, 0, -14), new Point3D(8, 0, 6),
+                new Point3D(8, 5, 6), new Point3D(8, 5, -14));
+
+            // Distant mountain peaks behind the low back wall
+            AddTriangle(group, mountainMat,
+                new Point3D(-12, 2.4, -13.5), new Point3D(-2, 2.8, -13.5), new Point3D(-7, 5.6, -13.5));
+            AddTriangle(group, mountainMat,
+                new Point3D(-2, 2.8, -13.5), new Point3D(8, 3.0, -13.5), new Point3D(3, 6.2, -13.5));
+            AddTriangle(group, mountainMat,
+                new Point3D(8, 3.0, -13.5), new Point3D(14, 2.6, -13.5), new Point3D(11, 5.0, -13.5));
+
+            // Ceiling beams and pillars
+            foreach (double z in new[] { -2.0, -6.0, -10.0 })
+            {
+                AddBox(group, new Point3D(0, 4.7, z), new Vector3D(16, 0.5, 0.7), darkMat);
+            }
+            foreach (double z in new[] { -6.0, -11.0 })
+            {
+                AddBox(group, new Point3D(-3.6, 2.5, z), new Vector3D(0.9, 5, 0.9), pillarMat);
+                AddBox(group, new Point3D(3.6, 2.5, z), new Vector3D(0.9, 5, 0.9), pillarMat);
+            }
+
+            // Crates and barriers
+            AddBox(group, new Point3D(-2.4, 0.6, -1.5), new Vector3D(1.2, 1.2, 1.2), crateMat);
+            AddBox(group, new Point3D(-2.3, 1.75, -1.5), new Vector3D(1.1, 1.1, 1.1), crateDarkMat);
+            AddBox(group, new Point3D(2.7, 0.55, -0.8), new Vector3D(1.1, 1.1, 1.1), crateMat);
+            AddBox(group, new Point3D(2.7, 1.6, -0.8), new Vector3D(1.0, 1.0, 1.0), crateDarkMat);
+            AddBox(group, new Point3D(-3.1, 0.5, -4.2), new Vector3D(1.0, 1.0, 1.0), crateDarkMat);
+            AddBox(group, new Point3D(3.2, 0.6, -5.5), new Vector3D(1.2, 1.2, 1.2), crateMat);
+            AddBox(group, new Point3D(-1.8, 0.5, -6), new Vector3D(3.2, 1.0, 0.8), pillarMat);
+            AddBox(group, new Point3D(2.2, 0.5, -7.5), new Vector3D(2.8, 1.0, 0.8), darkMat);
+            AddBox(group, new Point3D(-3.2, 0.6, -12.5), new Vector3D(1.2, 1.2, 1.2), crateDarkMat);
+            AddBox(group, new Point3D(3.4, 0.6, -12.5), new Vector3D(1.2, 1.2, 1.2), crateMat);
+
+            // Barrels
+            AddCylinder(group, new Point3D(3.5, 0, -3.2), 0.42, 1.1, barrelMat);
+            AddCylinder(group, new Point3D(4.3, 0, -4.1), 0.42, 1.1, barrelMat);
+            AddCylinder(group, new Point3D(-3.9, 0, -4.6), 0.42, 1.1, barrelMat);
+
+            // Watchtower far left
+            foreach (double lx in new[] { -5.5, -4.1 })
+            {
+                foreach (double lz in new[] { -11.7, -10.3 })
+                {
+                    AddBox(group, new Point3D(lx, 2, lz), new Vector3D(0.18, 4, 0.18), darkMat);
+                }
+            }
+            AddBox(group, new Point3D(-4.8, 4.1, -11), new Vector3D(2.2, 0.2, 2.2), crateDarkMat);
+            AddBox(group, new Point3D(-4.8, 4.75, -11), new Vector3D(1.8, 1.1, 1.8), darkMat);
+            AddBox(group, new Point3D(-4.8, 5.45, -11), new Vector3D(2.2, 0.25, 2.2), crateDarkMat);
+
+            // Ruined building far right
+            AddBox(group, new Point3D(5.5, 1.5, -12.5), new Vector3D(3, 3, 1.2), darkMat);
+            AddBox(group, new Point3D(5.0, 3.3, -12.5), new Vector3D(1.6, 0.7, 1.2), darkMat);
+
+            return group;
+        }
+
+        private static DiffuseMaterial GrayMat(byte r, byte g, byte b)
+        {
+            var mat = new DiffuseMaterial(new SolidColorBrush(Color.FromRgb(r, g, b)));
+            mat.Freeze();
+            return mat;
+        }
+
+        private static ImageBrush CheckerBrush()
+        {
+            var bmp = new WriteableBitmap(64, 64, 96, 96, PixelFormats.Bgra32, null);
+            byte[] pixels = new byte[64 * 64 * 4];
+            for (int y = 0; y < 64; y++)
+            {
+                for (int x = 0; x < 64; x++)
+                {
+                    byte v = (((x / 32) + (y / 32)) % 2 == 0) ? (byte)0x3F : (byte)0x5A;
+                    int i = (y * 64 + x) * 4;
+                    pixels[i] = v;
+                    pixels[i + 1] = v;
+                    pixels[i + 2] = v;
+                    pixels[i + 3] = 255;
+                }
+            }
+            bmp.WritePixels(new Int32Rect(0, 0, 64, 64), pixels, 64 * 4, 0);
+            bmp.Freeze();
+            var brush = new ImageBrush(bmp) { TileMode = TileMode.Tile, Stretch = Stretch.Fill };
+            brush.Freeze();
+            return brush;
+        }
+
+        private static void AddQuad(Model3DGroup group, Material material, Point3D a, Point3D b, Point3D c, Point3D d, double u = 1, double v = 1)
+        {
+            var geo = new MeshGeometry3D();
+            geo.Positions = new Point3DCollection { a, b, c, d };
+            var normal = Vector3D.CrossProduct(b - a, c - a);
+            normal.Normalize();
+            geo.Normals = new Vector3DCollection { normal, normal, normal, normal };
+            geo.TextureCoordinates = new PointCollection
+            {
+                new Point(0, 0), new Point(u, 0), new Point(u, v), new Point(0, v)
+            };
+            geo.TriangleIndices = new Int32Collection { 0, 1, 2, 0, 2, 3 };
+            geo.Freeze();
+            var model = new GeometryModel3D(geo, material);
+            model.Freeze();
+            group.Children.Add(model);
+        }
+
+        private static void AddTriangle(Model3DGroup group, Material material, Point3D a, Point3D b, Point3D c)
+        {
+            var geo = new MeshGeometry3D();
+            geo.Positions = new Point3DCollection { a, b, c };
+            var normal = Vector3D.CrossProduct(b - a, c - a);
+            normal.Normalize();
+            geo.Normals = new Vector3DCollection { normal, normal, normal };
+            geo.TextureCoordinates = new PointCollection { new Point(0, 0), new Point(1, 0), new Point(0.5, 1) };
+            geo.TriangleIndices = new Int32Collection { 0, 1, 2 };
+            geo.Freeze();
+            var model = new GeometryModel3D(geo, material);
+            model.Freeze();
+            group.Children.Add(model);
+        }
+
+        private static void AddBox(Model3DGroup group, Point3D center, Vector3D size, Material material)
+        {
+            double x0 = center.X - size.X / 2, x1 = center.X + size.X / 2;
+            double y0 = center.Y - size.Y / 2, y1 = center.Y + size.Y / 2;
+            double z0 = center.Z - size.Z / 2, z1 = center.Z + size.Z / 2;
+            // Front (+Z)
+            AddQuad(group, material, new Point3D(x0, y0, z1), new Point3D(x1, y0, z1), new Point3D(x1, y1, z1), new Point3D(x0, y1, z1));
+            // Back (-Z)
+            AddQuad(group, material, new Point3D(x1, y0, z0), new Point3D(x0, y0, z0), new Point3D(x0, y1, z0), new Point3D(x1, y1, z0));
+            // Right (+X)
+            AddQuad(group, material, new Point3D(x1, y0, z1), new Point3D(x1, y0, z0), new Point3D(x1, y1, z0), new Point3D(x1, y1, z1));
+            // Left (-X)
+            AddQuad(group, material, new Point3D(x0, y0, z0), new Point3D(x0, y0, z1), new Point3D(x0, y1, z1), new Point3D(x0, y1, z0));
+            // Top (+Y)
+            AddQuad(group, material, new Point3D(x0, y1, z0), new Point3D(x0, y1, z1), new Point3D(x1, y1, z1), new Point3D(x1, y1, z0));
+            // Bottom (-Y)
+            AddQuad(group, material, new Point3D(x0, y0, z1), new Point3D(x0, y0, z0), new Point3D(x1, y0, z0), new Point3D(x1, y0, z1));
+        }
+
+        private static void AddCylinder(Model3DGroup group, Point3D centerBottom, double radius, double height, Material material)
+        {
+            var positions = new List<Point3D>();
+            var normals = new List<Vector3D>();
+            var uvs = new List<Point>();
+            var indices = new List<int>();
+            const int segments = 14;
+            double topY = centerBottom.Y + height;
+
+            for (int i = 0; i < segments; i++)
+            {
+                double a0 = 2 * Math.PI * i / segments;
+                double a1 = 2 * Math.PI * (i + 1) / segments;
+                var b0 = new Point3D(centerBottom.X + radius * Math.Cos(a0), centerBottom.Y, centerBottom.Z + radius * Math.Sin(a0));
+                var b1 = new Point3D(centerBottom.X + radius * Math.Cos(a1), centerBottom.Y, centerBottom.Z + radius * Math.Sin(a1));
+                var t1 = new Point3D(b1.X, topY, b1.Z);
+                var t0 = new Point3D(b0.X, topY, b0.Z);
+                int start = positions.Count;
+                positions.AddRange(new[] { b1, b0, t0, t1 });
+                normals.AddRange(new[]
+                {
+                    new Vector3D(Math.Cos(a1), 0, Math.Sin(a1)),
+                    new Vector3D(Math.Cos(a0), 0, Math.Sin(a0)),
+                    new Vector3D(Math.Cos(a0), 0, Math.Sin(a0)),
+                    new Vector3D(Math.Cos(a1), 0, Math.Sin(a1))
+                });
+                uvs.AddRange(new[] { new Point(0, 0), new Point(1, 0), new Point(1, 1), new Point(0, 1) });
+                indices.AddRange(new[] { start, start + 1, start + 2, start, start + 2, start + 3 });
+            }
+
+            // Top cap (fan, wound for +Y normals)
+            int capStart = positions.Count;
+            positions.Add(new Point3D(centerBottom.X, topY, centerBottom.Z));
+            normals.Add(new Vector3D(0, 1, 0));
+            uvs.Add(new Point(0.5, 0.5));
+            for (int i = 0; i < segments; i++)
+            {
+                double a = 2 * Math.PI * i / segments;
+                positions.Add(new Point3D(centerBottom.X + radius * Math.Cos(a), topY, centerBottom.Z + radius * Math.Sin(a)));
+                normals.Add(new Vector3D(0, 1, 0));
+                uvs.Add(new Point(0.5 + 0.5 * Math.Cos(a), 0.5 + 0.5 * Math.Sin(a)));
+            }
+            for (int i = 0; i < segments; i++)
+            {
+                int next = (i + 1) % segments;
+                indices.AddRange(new[] { capStart, capStart + 1 + next, capStart + 1 + i });
+            }
+
+            var geo = new MeshGeometry3D
+            {
+                Positions = new Point3DCollection(positions),
+                Normals = new Vector3DCollection(normals),
+                TextureCoordinates = new PointCollection(uvs),
+                TriangleIndices = new Int32Collection(indices)
+            };
+            geo.Freeze();
+            var model = new GeometryModel3D(geo, material);
+            model.Freeze();
+            group.Children.Add(model);
+        }
+
         private void BtnPreviewScene_Click(object sender, RoutedEventArgs e)
         {
             _previewSceneIndex = (_previewSceneIndex + 1) % SceneKeys.Length;
@@ -1315,16 +1574,18 @@ namespace StsCrosshair
             if (PreviewBorder == null) return;
             if (_sceneCanvases == null)
             {
-                _sceneCanvases = new[]
+                _sceneCanvases = new FrameworkElement[]
                 {
-                    SceneDarkCanvas, SceneBrightCanvas, SceneRangeCanvas,
-                    SceneCityCanvas, SceneForestCanvas, SceneArenaCanvas, SceneDayZCanvas
+                    SceneDarkCanvas, SceneBrightCanvas, SceneBlankBlackCanvas, SceneBlankWhiteCanvas,
+                    SceneRangeCanvas, SceneCityCanvas, SceneForestCanvas, SceneArenaCanvas,
+                    SceneDayZCanvas, SceneViewport3D
                 };
             }
             for (int i = 0; i < _sceneCanvases.Length; i++)
             {
                 _sceneCanvases[i].Visibility = i == _previewSceneIndex ? Visibility.Visible : Visibility.Collapsed;
             }
+
             PreviewBorder.Background = (Brush)FindResource(SceneBackgroundKeys[_previewSceneIndex]);
             if (BtnPreviewScene != null)
             {

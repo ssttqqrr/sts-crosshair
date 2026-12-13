@@ -40,6 +40,8 @@
             <GradientStop Color="#8E9299" Offset="0.55"/>
             <GradientStop Color="#6E7278" Offset="1"/>
         </LinearGradientBrush>
+        <SolidColorBrush x:Key="SceneBlack" Color="#000000"/>
+        <SolidColorBrush x:Key="SceneWhite" Color="#FFFFFF"/>
     </Window.Resources>
 
     <Grid>
@@ -262,6 +264,16 @@
                                     <Polygon Points="300,184 312,184 314,208 308,208 305,194 302,208 297,208" Fill="#141519"/>
                                     <Ellipse Canvas.Left="180" Canvas.Top="186" Width="560" Height="24" Fill="#FFFFFF" Opacity="0.1"/>
                                 </Canvas>
+                                <Canvas x:Name="SceneBlankBlackCanvas" Visibility="Collapsed"/>
+                                <Canvas x:Name="SceneBlankWhiteCanvas" Visibility="Collapsed"/>
+                                <Viewport3D x:Name="SceneViewport3D" Visibility="Collapsed">
+                                    <Viewport3D.Camera>
+                                        <PerspectiveCamera x:Name="SceneCamera" Position="0,1.6,6" LookDirection="0,-0.06,-1"
+                                                         UpDirection="0,1,0" FieldOfView="75"
+                                                         NearPlaneDistance="0.1" FarPlaneDistance="120"/>
+                                    </Viewport3D.Camera>
+                                    <ModelVisual3D x:Name="SceneModelVisual"/>
+                                </Viewport3D>
                                 <Canvas x:Name="PreviewCanvas" ClipToBounds="True" SizeChanged="PreviewCanvas_SizeChanged"/>
                             </Grid>
                         </Border>
